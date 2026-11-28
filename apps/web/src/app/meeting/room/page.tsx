@@ -3,12 +3,13 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Icon, Logo } from '@/components/Icons';
 import { Backdrop } from '@/components/Centered';
+import { EmojiPicker } from '@/components/EmojiPicker';
+import { WaitingScreen, AdmitPanel } from '@/components/Admit';
 import { useCall } from '@/lib/useCall';
 import type { Participant } from '@/lib/useCall';
 import { sounds } from '@/lib/sounds';
-import { EmojiPicker } from '@/components/EmojiPicker';
 
-const QUICK = ['👍', '👏', '❤️', '😂', '🎉', '🙏', '✋'];
+const QUICK = ['👍', '👏', '❤️', '😂', '🎉', '🙏'];
 type Floater = { id: string; emoji: string; who: string; left: number };
 
 const SURFACE: Record<string, string> = {
@@ -33,6 +34,19 @@ function MediaView({
   );
 }
 
+function HandBadge({ small }: { small: boolean }) {
+  return (
+    <span role="img" aria-label="Hand raised"
+      className={`absolute top-2 right-2 bg-brand text-ink rounded-full grid place-items-center shadow-lg motion-safe:animate-bounce ${small ? 'w-7 h-7 text-sm' : 'w-10 h-10 text-xl'}`}>
+      ✋
+    </span>
+  );
+}
+
+function HostChip() {
+  return <span className="bg-brand text-ink text-[10px] font-bold px-1.5 py-0.5 rounded-full">Host</span>;
+}
+
 function RoomInner() {
   const search = useSearchParams();
   const code = (search.get('code') ?? '').toUpperCase();
@@ -40,7 +54,7 @@ function RoomInner() {
 
   const [info, setInfo] = useState<any>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
-  const [ready, setReady] = useState(false);
+  const [mediaDone, setMediaDone] = useState(false);
   const [screen, setScreen] = useState<MediaStream | null>(null);
   const [surface, setSurface] = useState('');
   const [canShare, setCanShare] = useState(false);
@@ -55,6 +69,8 @@ function RoomInner() {
   const [reactOpen, setReactOpen] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [floaters, setFloaters] = useState<Floater[]>([]);
+  const [handUp, setHandUp] = useState(false);
+  const [autoAdmit, setAutoAdmit] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
@@ -62,6 +78,8 @@ function RoomInner() {
   const soundRef = useRef(true);
   const chatRef = useRef(false);
   const toastTimer = useRef<any>(null);
+  const mediaStarted = useRef(false);
+  const everIn = useRef(false);
   soundRef.current = soundOn;
   chatRef.current = chatOpen;
 
@@ -78,11 +96,19 @@ function RoomInner() {
     setTimeout(() => setFloaters((f) => f.filter((x) => x.id !== id)), 3200);
   }
 
-  const { peers, messages, status, sendChat, shareScreen, setMedia, sendReaction } = useCall(
-    code, info?.displayName ?? null, ready, stream,
+  const {
+    peers, messages, status, knockers,
+    sendChat, sendReaction, shareScreen, setMedia, setHand: sendHand,
+    admit, deny, admitAll, setAutoAdmit: applyAuto,
+  } = useCall(
+    code, info?.displayName ?? null, !!info, mediaDone, stream, !!info?.isHost,
     {
       onJoin: (n) => { showToast(`${n} joined`); if (soundRef.current) sounds.join(); },
       onLeave: (n) => { showToast(`${n} left`); if (soundRef.current) sounds.leave(); },
+      onKnock: (n) => { showToast(`${n} is waiting to join`); if (soundRef.current) sounds.knock(); },
+      onHand: (n, on) => {
+        if (on) { showToast(`✋ ${n} raised a hand`); if (soundRef.current) sounds.message(); }
+      },
       onReaction: (n, emoji) => { pushFloater(emoji, n); },
       onChat: () => {
         if (!chatRef.current) setUnread((n) => n + 1);
@@ -103,18 +129,24 @@ function RoomInner() {
   useEffect(() => {
     const raw = sessionStorage.getItem(`brigether:join:${code}`);
     if (!raw) { router.replace(`/meeting/lobby?code=${code}`); return; }
-    const parsed = JSON.parse(raw);
-    setInfo(parsed);
-    const wantVideo = !parsed.lowBandwidth;
+    setInfo(JSON.parse(raw));
+  }, [code, router]);
+
+  /* The host starts the camera at once. Guests start it only after they are let in. */
+  useEffect(() => {
+    if (!info || mediaStarted.current) return;
+    if (!(info.isHost || status === 'admitted' || status === 'connected')) return;
+    mediaStarted.current = true;
+    const wantVideo = !info.lowBandwidth;
     setCamOn(wantVideo);
     navigator.mediaDevices
       .getUserMedia({ audio: true, video: wantVideo })
       .then(setStream)
       .catch(() => { setCamOn(false); setMicOn(false); })
-      .finally(() => setReady(true));
-  }, [code, router]);
+      .finally(() => setMediaDone(true));
+  }, [info, status]);
 
-  useEffect(() => { if (ready) setMedia(micOn, camOn); }, [ready]); // eslint-disable-line
+  useEffect(() => { if (mediaDone) setMedia(micOn, camOn); }, [mediaDone]); // eslint-disable-line
 
   const presenterPeer = peers.find((p) => p.presenting);
   const presenting = !!screen || !!presenterPeer;
@@ -123,7 +155,7 @@ function RoomInner() {
   useEffect(() => () => { screenStreamRef.current?.getTracks().forEach((tk) => tk.stop()); }, []);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, chatOpen]);
   useEffect(() => { if (chatOpen) setUnread(0); }, [chatOpen]);
-  useEffect(() => { if (info && soundRef.current) sounds.join(); }, [info]);
+  useEffect(() => { if (info && info.isHost && soundRef.current) sounds.join(); }, [info]);
 
   function toggleMic() {
     const next = !micOn;
@@ -136,6 +168,16 @@ function RoomInner() {
     stream?.getVideoTracks().forEach((tk) => (tk.enabled = next));
     setCamOn(next);
     setMedia(micOn, next);
+  }
+  function toggleHand() {
+    const next = !handUp;
+    setHandUp(next);
+    sendHand(next);
+  }
+  function toggleAuto() {
+    const next = !autoAdmit;
+    setAutoAdmit(next);
+    applyAuto(next);
   }
 
   async function startShare() {
@@ -186,6 +228,11 @@ function RoomInner() {
 
   if (!info) return <main id="main" className="min-h-[100dvh] bg-ink grid place-items-center text-white/60">Joining…</main>;
 
+  if (status === 'admitted' || status === 'connected') everIn.current = true;
+  if (!info.isHost && !everIn.current) {
+    return <WaitingScreen status={status} code={code} name={info.displayName} onLeave={() => router.push('/')} />;
+  }
+
   const initial = info.displayName.charAt(0).toUpperCase();
   const ctrl = 'w-11 h-11 sm:w-12 sm:h-12 rounded-full grid place-items-center transition relative';
   const count = peers.length + 1;
@@ -198,9 +245,11 @@ function RoomInner() {
       {!selfShowsVideo && (
         <div className={`absolute rounded-full bg-brand text-ink font-extrabold grid place-items-center ${compact ? 'w-12 h-12 text-xl' : 'w-24 h-24 text-4xl'}`}>{initial}</div>
       )}
+      {handUp && <HandBadge small={compact} />}
       <span className={`absolute bg-black/60 rounded-full inline-flex items-center gap-1.5 ${compact ? 'left-2 bottom-2 text-xs px-2.5 py-1' : 'left-4 bottom-4 text-sm px-3.5 py-1.5'}`}>
         {!micOn && <Icon name="micOff" className="w-3 h-3 text-red-400" />}
         {info.displayName} (You)
+        {info.isHost && <HostChip />}
       </span>
     </div>
   );
@@ -215,9 +264,11 @@ function RoomInner() {
             {p.name.charAt(0).toUpperCase()}
           </div>
         )}
+        {p.hand && <HandBadge small={compact} />}
         <span className={`absolute bg-black/60 rounded-full inline-flex items-center gap-1.5 ${compact ? 'left-2 bottom-2 text-xs px-2.5 py-1' : 'left-4 bottom-4 text-sm px-3.5 py-1.5'}`}>
           {!p.micOn && <Icon name="micOff" className="w-3 h-3 text-red-400" />}
           {p.presenting ? '🖥 ' : ''}{p.name}
+          {p.host && <HostChip />}
         </span>
       </div>
     );
@@ -249,18 +300,6 @@ function RoomInner() {
         </div>
       )}
       <form onSubmit={send} className="p-3 border-t border-ink/10 flex gap-2 shrink-0">
-        <button type="button" onClick={() => setEmojiOpen(!emojiOpen)} aria-label="Emoji pack" aria-pressed={emojiOpen}
-          className={`w-11 h-11 rounded-full grid place-items-center shrink-0 text-xl ${emojiOpen ? 'bg-ink/10' : 'bg-sand hover:bg-ink/10'}`}>
-          😊
-        </button>
-        <button type="button" onClick={() => setEmojiOpen(!emojiOpen)} aria-label="Emoji pack" aria-pressed={emojiOpen}
-          className={`w-11 h-11 rounded-full grid place-items-center shrink-0 text-xl ${emojiOpen ? 'bg-ink/10' : 'bg-sand hover:bg-ink/10'}`}>
-          😊
-        </button>
-        <button type="button" onClick={() => setEmojiOpen(!emojiOpen)} aria-label="Emoji pack" aria-pressed={emojiOpen}
-          className={`w-11 h-11 rounded-full grid place-items-center shrink-0 text-xl ${emojiOpen ? 'bg-ink/10' : 'bg-sand hover:bg-ink/10'}`}>
-          😊
-        </button>
         <button type="button" onClick={() => setEmojiOpen(!emojiOpen)} aria-label="Emoji pack" aria-pressed={emojiOpen}
           className={`w-11 h-11 rounded-full grid place-items-center shrink-0 text-xl ${emojiOpen ? 'bg-ink/10' : 'bg-sand hover:bg-ink/10'}`}>
           😊
@@ -298,6 +337,17 @@ function RoomInner() {
           </button>
         </div>
       </header>
+
+      {info.isHost && (
+        <AdmitPanel
+          knockers={knockers}
+          autoAdmit={autoAdmit}
+          onToggleAuto={toggleAuto}
+          onAdmit={admit}
+          onDeny={deny}
+          onAdmitAll={admitAll}
+        />
+      )}
 
       {status === 'connecting' && <p className="relative z-10 text-center text-xs text-white/60 mt-2" role="status">Connecting to the meeting…</p>}
       {status === 'error' && (
@@ -399,13 +449,19 @@ function RoomInner() {
 
       {reactOpen && (
         <div className="fixed bottom-20 sm:bottom-24 inset-x-0 flex justify-center z-30 px-3 pb-[env(safe-area-inset-bottom)]">
-          <div role="group" aria-label="Reactions" className="bg-white text-ink rounded-full p-1.5 flex gap-1 shadow-2xl">
-            {QUICK.map((e) => (
-              <button key={e} onClick={() => { pushFloater(e, 'You'); sendReaction(e); }} aria-label={`React ${e}`}
-                className="w-10 h-10 rounded-full text-xl hover:bg-sand active:scale-90 transition">
-                {e}
-              </button>
-            ))}
+          <div role="group" aria-label="Reactions" className="bg-white text-ink rounded-3xl p-2 flex flex-col gap-1.5 shadow-2xl">
+            <div className="flex gap-1 justify-center">
+              {QUICK.map((e) => (
+                <button key={e} onClick={() => { pushFloater(e, 'You'); sendReaction(e); }} aria-label={`React ${e}`}
+                  className="w-10 h-10 rounded-full text-xl hover:bg-sand active:scale-90 transition">
+                  {e}
+                </button>
+              ))}
+            </div>
+            <button onClick={toggleHand} aria-pressed={handUp}
+              className={`w-full h-10 rounded-full font-semibold text-sm transition ${handUp ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
+              ✋ {handUp ? 'Lower hand' : 'Raise hand'}
+            </button>
           </div>
         </div>
       )}
@@ -425,9 +481,10 @@ function RoomInner() {
             className={`${ctrl} max-sm:hidden disabled:opacity-35 disabled:cursor-not-allowed ${screen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
             <Icon name="screen" />
           </button>
-          <button onClick={() => setReactOpen(!reactOpen)} aria-label="Send a reaction" aria-pressed={reactOpen}
+          <button onClick={() => setReactOpen(!reactOpen)} aria-label="Reactions and raise hand" aria-pressed={reactOpen}
             className={`${ctrl} ${reactOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
             <span className="text-xl leading-none">😊</span>
+            {handUp && <span className="absolute -top-1 -right-1 text-sm" aria-hidden="true">✋</span>}
           </button>
           <button onClick={() => setChatOpen(!chatOpen)} aria-label="Toggle chat" aria-pressed={chatOpen}
             className={`${ctrl} ${chatOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>

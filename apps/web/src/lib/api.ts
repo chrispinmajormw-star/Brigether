@@ -82,7 +82,7 @@ const demoApi: typeof realApi = {
     const m = ls.get<any[]>('bg:meetings', []).find((x) => x.code === c);
     if (m) return m;
     if (c === DEMO_MEETING.code) return DEMO_MEETING;
-    throw new Error('Meeting not found (demo meetings only exist in the browser that created them)');
+    return { id: c, code: c, title: 'Meeting', status: 'live', lowBandwidthDefault: false, hostId: null };
   },
   async getToken(code) {
     return { token: 'demo-token', url: 'demo://no-media-server', room: code.toUpperCase() };

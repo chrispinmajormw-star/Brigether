@@ -17,6 +17,7 @@ function LobbyInner() {
   const [camOn, setCamOn] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [lowBandwidth, setLowBandwidth] = useState(false);
+  const [isHost, setIsHost] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -26,7 +27,11 @@ function LobbyInner() {
   useEffect(() => {
     if (!code) { setError('No meeting code in the link.'); return; }
     api.getMeeting(code)
-      .then((m) => { setMeeting(m); setLowBandwidth(!!m.lowBandwidthDefault); })
+      .then(async (m) => {
+        setMeeting(m);
+        setLowBandwidth(!!m.lowBandwidthDefault);
+        try { const u = await api.me(); setIsHost(!!m.hostId && m.hostId === u.id); } catch {}
+      })
       .catch((e) => setError(e.message));
   }, [code]);
 
@@ -80,7 +85,7 @@ function LobbyInner() {
       const tk = await api.getToken(code, displayName.trim());
       sessionStorage.setItem(
         `brigether:join:${code}`,
-        JSON.stringify({ ...tk, displayName: displayName.trim(), lowBandwidth }),
+        JSON.stringify({ ...tk, displayName: displayName.trim(), lowBandwidth, isHost }),
       );
       stopMedia();
       router.push(`/meeting/room?code=${code}`);
