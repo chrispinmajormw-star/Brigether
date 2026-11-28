@@ -17,6 +17,8 @@ type Handlers = {
   onLeave?: (name: string) => void;
   onChat?: (m: ChatMsg) => void;
   onPresent?: (name: string, on: boolean) => void;
+  onReaction?: (name: string, emoji: string) => void;
+  onReaction?: (name: string, emoji: string) => void;
 };
 
 let silent: MediaStream | null = null;
@@ -205,6 +207,12 @@ export function useCall(
         const nm = peersRef.current.get(id)?.name ?? 'Someone';
         upsert(id, m.on ? { presenting: true } : { presenting: false, screen: null });
         h.current.onPresent?.(nm, !!m.on);
+      } else if (m.type === 'react') {
+        const who = peersRef.current.get(id)?.name ?? 'Someone';
+        h.current.onReaction?.(who, String(m.emoji).slice(0, 8));
+      } else if (m.type === 'react') {
+        const who = peersRef.current.get(id)?.name ?? 'Someone';
+        h.current.onReaction?.(who, String(m.emoji).slice(0, 8));
       } else if (m.type === 'chat') {
         const msg: ChatMsg = {
           id: String(m.msgId),
@@ -326,6 +334,10 @@ export function useCall(
     broadcast({ type: 'chat', msgId, name, text });
   }, [name, broadcast]);
 
+  const sendReaction = useCallback((emoji: string) => {
+    broadcast({ type: 'react', emoji });
+  }, [broadcast]);
+
   const shareScreen = useCallback((s: MediaStream | null) => {
     screenRef.current = s;
     screenCalls.current.forEach((c) => { try { c.close(); } catch {} });
@@ -339,5 +351,5 @@ export function useCall(
     broadcast({ type: 'state', mic, cam });
   }, [broadcast]);
 
-  return { peers, messages, status, sendChat, shareScreen, setMedia };
+  return { peers, messages, status, sendChat, shareScreen, setMedia, sendReaction };
 }

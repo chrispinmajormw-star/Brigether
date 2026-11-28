@@ -6,6 +6,10 @@ import { Backdrop } from '@/components/Centered';
 import { useCall } from '@/lib/useCall';
 import type { Participant } from '@/lib/useCall';
 import { sounds } from '@/lib/sounds';
+import { EmojiPicker } from '@/components/EmojiPicker';
+
+const QUICK = ['👍', '👏', '❤️', '😂', '🎉', '🙏', '✋'];
+type Floater = { id: string; emoji: string; who: string; left: number };
 
 const SURFACE: Record<string, string> = {
   monitor: 'your entire screen',
@@ -48,6 +52,9 @@ function RoomInner() {
   const [toast, setToast] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [draft, setDraft] = useState('');
+  const [reactOpen, setReactOpen] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [floaters, setFloaters] = useState<Floater[]>([]);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
@@ -64,11 +71,20 @@ function RoomInner() {
     toastTimer.current = setTimeout(() => setToast(null), 3500);
   }
 
-  const { peers, messages, status, sendChat, shareScreen, setMedia } = useCall(
+  function pushFloater(emoji: string, who: string) {
+    const id = Math.random().toString(36).slice(2);
+    const left = 8 + Math.random() * 80;
+    setFloaters((f) => f.slice(-14).concat([{ id, emoji, who, left }]));
+    setTimeout(() => setFloaters((f) => f.filter((x) => x.id !== id)), 3200);
+  }
+
+  const { peers, messages, status, sendChat, shareScreen, setMedia, sendReaction } = useCall(
     code, info?.displayName ?? null, ready, stream,
     {
       onJoin: (n) => { showToast(`${n} joined`); if (soundRef.current) sounds.join(); },
       onLeave: (n) => { showToast(`${n} left`); if (soundRef.current) sounds.leave(); },
+      onReaction: (n, emoji) => { pushFloater(emoji, n); },
+      onReaction: (n, emoji) => { pushFloater(emoji, n); },
       onChat: () => {
         if (!chatRef.current) setUnread((n) => n + 1);
         if (soundRef.current) sounds.message();
@@ -228,7 +244,28 @@ function RoomInner() {
         ))}
         <div ref={endRef} />
       </div>
+      {emojiOpen && (
+        <div className="border-t border-ink/10 shrink-0">
+          <EmojiPicker onPick={(e) => setDraft((d) => d + e)} />
+        </div>
+      )}
       <form onSubmit={send} className="p-3 border-t border-ink/10 flex gap-2 shrink-0">
+        <button type="button" onClick={() => setEmojiOpen(!emojiOpen)} aria-label="Emoji pack" aria-pressed={emojiOpen}
+          className={`w-11 h-11 rounded-full grid place-items-center shrink-0 text-xl ${emojiOpen ? 'bg-ink/10' : 'bg-sand hover:bg-ink/10'}`}>
+          😊
+        </button>
+        <button type="button" onClick={() => setEmojiOpen(!emojiOpen)} aria-label="Emoji pack" aria-pressed={emojiOpen}
+          className={`w-11 h-11 rounded-full grid place-items-center shrink-0 text-xl ${emojiOpen ? 'bg-ink/10' : 'bg-sand hover:bg-ink/10'}`}>
+          😊
+        </button>
+        <button type="button" onClick={() => setEmojiOpen(!emojiOpen)} aria-label="Emoji pack" aria-pressed={emojiOpen}
+          className={`w-11 h-11 rounded-full grid place-items-center shrink-0 text-xl ${emojiOpen ? 'bg-ink/10' : 'bg-sand hover:bg-ink/10'}`}>
+          😊
+        </button>
+        <button type="button" onClick={() => setEmojiOpen(!emojiOpen)} aria-label="Emoji pack" aria-pressed={emojiOpen}
+          className={`w-11 h-11 rounded-full grid place-items-center shrink-0 text-xl ${emojiOpen ? 'bg-ink/10' : 'bg-sand hover:bg-ink/10'}`}>
+          😊
+        </button>
         <input className="input !py-2.5" placeholder="Send a message" value={draft} onChange={(e) => setDraft(e.target.value)} />
         <button className="w-11 h-11 rounded-full bg-brand text-ink grid place-items-center shrink-0" aria-label="Send">
           <Icon name="send" className="w-4 h-4" />
@@ -352,6 +389,28 @@ function RoomInner() {
         </aside>
       )}
 
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-20 bottom-24 z-30 overflow-hidden">
+        {floaters.map((f) => (
+          <div key={f.id} className="float-emoji absolute bottom-0 flex flex-col items-center" style={{ left: `${f.left}%` }}>
+            <span className="text-5xl drop-shadow-lg">{f.emoji}</span>
+            <span className="text-xs bg-black/60 px-2 py-0.5 rounded-full mt-1">{f.who}</span>
+          </div>
+        ))}
+      </div>
+
+      {reactOpen && (
+        <div className="fixed bottom-20 sm:bottom-24 inset-x-0 flex justify-center z-30 px-3 pb-[env(safe-area-inset-bottom)]">
+          <div role="group" aria-label="Reactions" className="bg-white text-ink rounded-full p-1.5 flex gap-1 shadow-2xl">
+            {QUICK.map((e) => (
+              <button key={e} onClick={() => { pushFloater(e, 'You'); sendReaction(e); }} aria-label={`React ${e}`}
+                className="w-10 h-10 rounded-full text-xl hover:bg-sand active:scale-90 transition">
+                {e}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <footer className="fixed bottom-3 sm:bottom-5 inset-x-0 flex justify-center z-20 px-3 pb-[env(safe-area-inset-bottom)]">
         <div className="bg-white text-ink rounded-full p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2 shadow-2xl">
           <button onClick={toggleMic} aria-label={micOn ? 'Mute microphone' : 'Unmute microphone'} aria-pressed={!micOn}
@@ -366,6 +425,10 @@ function RoomInner() {
             aria-label={shareTitle} title={shareTitle} aria-pressed={!!screen}
             className={`${ctrl} max-sm:hidden disabled:opacity-35 disabled:cursor-not-allowed ${screen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
             <Icon name="screen" />
+          </button>
+          <button onClick={() => setReactOpen(!reactOpen)} aria-label="Send a reaction" aria-pressed={reactOpen}
+            className={`${ctrl} ${reactOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
+            <span className="text-xl leading-none">😊</span>
           </button>
           <button onClick={() => setChatOpen(!chatOpen)} aria-label="Toggle chat" aria-pressed={chatOpen}
             className={`${ctrl} ${chatOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
