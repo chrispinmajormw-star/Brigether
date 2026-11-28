@@ -26,6 +26,7 @@ jobs:
           NEXT_PUBLIC_DEMO: "true"
           NEXT_PUBLIC_METERED_APP: ${{ vars.METERED_APP }}
           NEXT_PUBLIC_METERED_KEY: ${{ vars.METERED_KEY }}
+          NEXT_PUBLIC_TOKEN_URL: ${{ vars.TOKEN_URL }}
       - run: touch apps/web/out/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

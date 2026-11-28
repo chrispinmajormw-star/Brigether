@@ -1,3 +1,5 @@
+import { TOKEN_BASE } from './liveConfig';
+
 const DEMO = process.env.NEXT_PUBLIC_DEMO === 'true';
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -43,7 +45,6 @@ const newCode = () => {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   return Array.from({ length: 8 }, () => a[Math.floor(Math.random() * a.length)]).join('');
 };
-const DEMO_MEETING = { id: 'demo', code: 'DEMO1234', title: 'Weekly Sync', status: 'live', lowBandwidthDefault: false };
 
 const demoApi: typeof realApi = {
   async signup({ email, password, displayName }) {
@@ -69,7 +70,27 @@ const demoApi: typeof realApi = {
   },
   async createMeeting(b) {
     const me = ls.get<string | null>('bg:session', null);
-    const m = { id: crypto.randomUUID(), hostId: me, code: newCode(), title: b.title, status: 'live', lowBandwidthDefault: false, createdAt: Date.now() };
+    let code = newCode();
+    let hostKey = '';
+    if (TOKEN_BASE) {
+      try {
+        const r = await fetch(`${TOKEN_BASE}/create`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        if (!r.ok) throw new Error('create failed');
+        const j = await r.json();
+        code = j.code;
+        hostKey = j.hostKey;
+      } catch {
+        throw new Error('Could not reach the meeting service. Check your internet and try again.');
+      }
+    }
+    const m = {
+      id: crypto.randomUUID(), hostId: me, code, hostKey, title: b.title,
+      status: 'live', lowBandwidthDefault: false, createdAt: Date.now(),
+    };
     ls.set('bg:meetings', [m, ...ls.get<any[]>('bg:meetings', [])]);
     return m;
   },
@@ -81,7 +102,6 @@ const demoApi: typeof realApi = {
     const c = code.toUpperCase();
     const m = ls.get<any[]>('bg:meetings', []).find((x) => x.code === c);
     if (m) return m;
-    if (c === DEMO_MEETING.code) return DEMO_MEETING;
     return { id: c, code: c, title: 'Meeting', status: 'live', lowBandwidthDefault: false, hostId: null };
   },
   async getToken(code) {

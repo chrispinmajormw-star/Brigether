@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
+import { hostKeyFor, liveEnabled } from '@/lib/liveConfig';
 import { Icon } from '@/components/Icons';
 import { Centered } from '@/components/Centered';
 
@@ -83,12 +84,19 @@ function LobbyInner() {
     if (!displayName.trim()) { setError('Please enter your name to join.'); return; }
     try {
       const tk = await api.getToken(code, displayName.trim());
+      const hostKey = hostKeyFor(code);
       sessionStorage.setItem(
         `brigether:join:${code}`,
-        JSON.stringify({ ...tk, displayName: displayName.trim(), lowBandwidth, isHost }),
+        JSON.stringify({
+          ...tk,
+          displayName: displayName.trim(),
+          lowBandwidth,
+          isHost: isHost || !!hostKey,
+          hostKey,
+        }),
       );
       stopMedia();
-      router.push(`/meeting/room?code=${code}`);
+      router.push(liveEnabled ? `/meeting/live?code=${code}` : `/meeting/room?code=${code}`);
     } catch (e: any) { setError(e.message); }
   }
 
