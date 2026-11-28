@@ -84,7 +84,6 @@ function RoomInner() {
       onJoin: (n) => { showToast(`${n} joined`); if (soundRef.current) sounds.join(); },
       onLeave: (n) => { showToast(`${n} left`); if (soundRef.current) sounds.leave(); },
       onReaction: (n, emoji) => { pushFloater(emoji, n); },
-      onReaction: (n, emoji) => { pushFloater(emoji, n); },
       onChat: () => {
         if (!chatRef.current) setUnread((n) => n + 1);
         if (soundRef.current) sounds.message();
