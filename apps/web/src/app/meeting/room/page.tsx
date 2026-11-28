@@ -37,8 +37,8 @@ function MediaView({
 function HandBadge({ small }: { small: boolean }) {
   return (
     <span role="img" aria-label="Hand raised"
-      className={`absolute top-2 right-2 bg-brand text-ink rounded-full grid place-items-center shadow-lg motion-safe:animate-bounce ${small ? 'w-7 h-7 text-sm' : 'w-10 h-10 text-xl'}`}>
-      ✋
+      className={`absolute top-2 right-2 bg-brand text-ink rounded-full grid place-items-center shadow-lg motion-safe:animate-bounce ${small ? 'w-7 h-7' : 'w-10 h-10'}`}>
+      <Icon name="hand" className={small ? 'w-4 h-4' : 'w-5 h-5'} />
     </span>
   );
 }
@@ -107,7 +107,7 @@ function RoomInner() {
       onLeave: (n) => { showToast(`${n} left`); if (soundRef.current) sounds.leave(); },
       onKnock: (n) => { showToast(`${n} is waiting to join`); if (soundRef.current) sounds.knock(); },
       onHand: (n, on) => {
-        if (on) { showToast(`✋ ${n} raised a hand`); if (soundRef.current) sounds.message(); }
+        if (on) { showToast(`${n} raised a hand`); if (soundRef.current) sounds.message(); }
       },
       onReaction: (n, emoji) => { pushFloater(emoji, n); },
       onChat: () => {
@@ -267,7 +267,8 @@ function RoomInner() {
         {p.hand && <HandBadge small={compact} />}
         <span className={`absolute bg-black/60 rounded-full inline-flex items-center gap-1.5 ${compact ? 'left-2 bottom-2 text-xs px-2.5 py-1' : 'left-4 bottom-4 text-sm px-3.5 py-1.5'}`}>
           {!p.micOn && <Icon name="micOff" className="w-3 h-3 text-red-400" />}
-          {p.presenting ? '🖥 ' : ''}{p.name}
+          {p.presenting && <Icon name="screen" className="w-3.5 h-3.5 text-brand" />}
+          {p.name}
           {p.host && <HostChip />}
         </span>
       </div>
@@ -301,8 +302,8 @@ function RoomInner() {
       )}
       <form onSubmit={send} className="p-3 border-t border-ink/10 flex gap-2 shrink-0">
         <button type="button" onClick={() => setEmojiOpen(!emojiOpen)} aria-label="Emoji pack" aria-pressed={emojiOpen}
-          className={`w-11 h-11 rounded-full grid place-items-center shrink-0 text-xl ${emojiOpen ? 'bg-ink/10' : 'bg-sand hover:bg-ink/10'}`}>
-          😊
+          className={`w-11 h-11 rounded-full grid place-items-center shrink-0 ${emojiOpen ? 'bg-ink/10' : 'bg-sand hover:bg-ink/10'}`}>
+          <Icon name="smile" />
         </button>
         <input className="input !py-2.5" placeholder="Send a message" value={draft} onChange={(e) => setDraft(e.target.value)} />
         <button className="w-11 h-11 rounded-full bg-brand text-ink grid place-items-center shrink-0" aria-label="Send">
@@ -327,11 +328,15 @@ function RoomInner() {
         <div className="max-w-full bg-white/10 backdrop-blur rounded-full pl-3 pr-1.5 py-1.5 flex items-center gap-1.5 sm:gap-3 text-xs sm:text-sm">
           <span className="hidden sm:inline-flex"><Logo size="w-7 h-7" light /></span>
           <span className="font-mono tracking-[0.12em] sm:tracking-[0.25em] font-semibold">{code}</span>
-          <span className="bg-white/10 px-2.5 py-1 rounded-full font-medium" aria-label={`${count} in the meeting`}>👥 {count}</span>
+          <span className="bg-white/10 px-2.5 py-1 rounded-full font-medium inline-flex items-center gap-1.5" aria-label={`${count} in the meeting`}>
+            <Icon name="users" className="w-4 h-4" /> {count}
+          </span>
           {presenting && <span className="text-xs bg-brand text-ink font-bold px-2.5 py-1 rounded-full">Presenting</span>}
           {info.lowBandwidth && <span className="hidden sm:inline text-xs bg-brand/25 text-brand px-2.5 py-1 rounded-full">Low-data</span>}
           <button onClick={() => setSoundOn(!soundOn)} aria-pressed={soundOn} aria-label={soundOn ? 'Mute notification sounds' : 'Turn on notification sounds'}
-            className="bg-white/10 hover:bg-white/20 w-9 h-9 rounded-full grid place-items-center">{soundOn ? '🔔' : '🔕'}</button>
+            className="bg-white/10 hover:bg-white/20 w-9 h-9 rounded-full grid place-items-center">
+            <Icon name={soundOn ? 'bell' : 'bellOff'} className="w-4 h-4" />
+          </button>
           <button onClick={copyInvite} className="bg-white/10 hover:bg-white/20 px-3 py-2 rounded-full inline-flex items-center gap-2 font-medium">
             <Icon name={copied ? 'check' : 'copy'} className="w-4 h-4" /> <span className="hidden sm:inline">{copied ? 'Copied' : 'Invite'}</span>
           </button>
@@ -397,7 +402,7 @@ function RoomInner() {
                 </>
               ) : (
                 <div className="text-center px-6">
-                  <p className="text-4xl mb-3">🖥</p>
+                  <Icon name="screen" className="w-12 h-12 mx-auto mb-3 text-brand" />
                   <p className="text-xl font-bold">{presenterPeer?.name} is presenting</p>
                   <p className="text-sm text-white/55 mt-2">Loading their screen…</p>
                 </div>
@@ -459,8 +464,8 @@ function RoomInner() {
               ))}
             </div>
             <button onClick={toggleHand} aria-pressed={handUp}
-              className={`w-full h-10 rounded-full font-semibold text-sm transition ${handUp ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
-              ✋ {handUp ? 'Lower hand' : 'Raise hand'}
+              className={`w-full h-10 rounded-full font-semibold text-sm transition inline-flex items-center justify-center gap-2 ${handUp ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
+              <Icon name="hand" className="w-4 h-4" /> {handUp ? 'Lower hand' : 'Raise hand'}
             </button>
           </div>
         </div>
@@ -483,8 +488,12 @@ function RoomInner() {
           </button>
           <button onClick={() => setReactOpen(!reactOpen)} aria-label="Reactions and raise hand" aria-pressed={reactOpen}
             className={`${ctrl} ${reactOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
-            <span className="text-xl leading-none">😊</span>
-            {handUp && <span className="absolute -top-1 -right-1 text-sm" aria-hidden="true">✋</span>}
+            <Icon name="smile" />
+            {handUp && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-brand text-ink grid place-items-center" aria-hidden="true">
+                <Icon name="hand" className="w-3 h-3" />
+              </span>
+            )}
           </button>
           <button onClick={() => setChatOpen(!chatOpen)} aria-label="Toggle chat" aria-pressed={chatOpen}
             className={`${ctrl} ${chatOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>

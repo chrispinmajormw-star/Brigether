@@ -1,20 +1,20 @@
 'use client';
-import { Logo } from './Icons';
+import { Icon, Logo } from './Icons';
 import { Backdrop } from './Centered';
 import type { Knocker } from '@/lib/useCall';
 
 export function WaitingScreen({
   status, code, name, onLeave,
 }: { status: string; code: string; name: string; onLeave: () => void }) {
-  let view = { icon: '🔌', title: 'Connecting…', text: 'Just a moment.', pulse: true };
+  let view = { icon: 'plug', title: 'Connecting…', text: 'Just a moment.', pulse: true };
   if (status === 'waiting') {
-    view = { icon: '🚪', title: 'Waiting for the host to let you in', text: 'The host has been told you are here. Please stay on this page.', pulse: true };
+    view = { icon: 'door', title: 'Waiting for the host to let you in', text: 'The host has been told you are here. Please stay on this page.', pulse: true };
   } else if (status === 'nohost') {
-    view = { icon: '🕐', title: 'Waiting for the host to arrive', text: 'The host has not opened this meeting yet. Stay on this page. We keep trying, and you will be let in once the host admits you.', pulse: true };
+    view = { icon: 'clock', title: 'Waiting for the host to arrive', text: 'The host has not opened this meeting yet. Stay on this page. We keep trying, and you will be let in once the host admits you.', pulse: true };
   } else if (status === 'denied') {
-    view = { icon: '🚫', title: 'The host did not let you in', text: 'You can go back and ask the host for a new invite.', pulse: false };
+    view = { icon: 'ban', title: 'The host did not let you in', text: 'You can go back and ask the host for a new invite.', pulse: false };
   } else if (status === 'error') {
-    view = { icon: '⚠️', title: 'Could not reach the meeting service', text: 'Check your internet connection and reload the page.', pulse: false };
+    view = { icon: 'alert', title: 'Could not reach the meeting service', text: 'Check your internet connection and reload the page.', pulse: false };
   }
 
   return (
@@ -22,8 +22,8 @@ export function WaitingScreen({
       <Backdrop dark />
       <div className="relative z-10 w-full max-w-md text-center" role="status" aria-live="polite">
         <div className="flex justify-center mb-8"><Logo text light size="w-10 h-10" /></div>
-        <div className={`w-24 h-24 rounded-full bg-white/10 grid place-items-center mx-auto text-5xl ${view.pulse ? 'motion-safe:animate-pulse' : ''}`}>
-          {view.icon}
+        <div className={`w-24 h-24 rounded-full bg-white/10 grid place-items-center mx-auto ${view.pulse ? 'motion-safe:animate-pulse' : ''}`}>
+          <Icon name={view.icon} className="w-10 h-10 text-brand" />
         </div>
         <h1 className="text-2xl font-extrabold mt-6">{view.title}</h1>
         <p className="text-white/60 mt-3 text-sm leading-relaxed">{view.text}</p>
@@ -52,9 +52,10 @@ export function AdmitPanel({
   return (
     <div className="relative z-20 px-3 mt-2 flex flex-col items-center gap-2">
       <button onClick={onToggleAuto} aria-pressed={!autoAdmit}
-        className="text-xs bg-white/10 hover:bg-white/20 rounded-full px-3 py-1.5 font-medium">
-        🚪 Waiting room: <strong>{autoAdmit ? 'Off' : 'On'}</strong>
-        <span className="underline ml-1.5">{autoAdmit ? 'Turn on' : 'Turn off'}</span>
+        className="text-xs bg-white/10 hover:bg-white/20 rounded-full px-3 py-1.5 font-medium inline-flex items-center gap-1.5">
+        <Icon name="door" className="w-3.5 h-3.5" />
+        Waiting room: <strong>{autoAdmit ? 'Off' : 'On'}</strong>
+        <span className="underline ml-0.5">{autoAdmit ? 'Turn on' : 'Turn off'}</span>
       </button>
 
       {knockers.length > 0 && (
