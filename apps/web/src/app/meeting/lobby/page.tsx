@@ -91,7 +91,7 @@ function LobbyInner() {
           ...tk,
           displayName: displayName.trim(),
           lowBandwidth,
-          isHost: isHost || !!hostKey,
+          isHost: isHost || !!hostKey, mic: micOn, cam: camOn && !lowBandwidth,
           hostKey,
         }),
       );

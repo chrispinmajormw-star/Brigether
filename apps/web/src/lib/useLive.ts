@@ -198,9 +198,9 @@ export function useLive(
 
     const startMedia = async () => {
       const lp = room.localParticipant;
-      try { await lp.setMicrophoneEnabled(true); } catch {}
+      let pre: any = {}; try { pre = JSON.parse(sessionStorage.getItem(`brigether:join:${code}`) || '{}'); } catch {} if (pre.mic) { try { await lp.setMicrophoneEnabled(true); } catch {} }
       if (!lowRef.current) {
-        try { await lp.setCameraEnabled(true); } catch {}
+        if (pre.cam) { try { await lp.setCameraEnabled(true); } catch {} }
       }
       syncLocal();
     };
