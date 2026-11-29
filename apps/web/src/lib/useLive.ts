@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatMsg, CallStatus, Knocker } from './useCall';
 import { TOKEN_BASE } from './liveConfig';
 
+export type LiveStatus = CallStatus | 'removed';
+
 export type LivePeer = {
   id: string;
   name: string;
@@ -22,13 +24,14 @@ type Handlers = {
   onReaction?: (name: string, emoji: string) => void;
   onHand?: (name: string, on: boolean) => void;
   onKnock?: (name: string) => void;
+  onMuted?: () => void;
 };
 
 /*
   LiveKit meeting engine.
   - Hosts get a full token. Guests get a locked token (cannot send or receive).
-  - The Worker unlocks a guest when the host presses Admit.
-  - A participant whose permissions.canPublish is false is "waiting".
+  - The Worker unlocks a guest when the host presses Admit, and removes people on request.
+  - Mute requests are sent as data messages. They are only obeyed when they come from the host.
 */
 export function useLive(
   code: string,
@@ -38,7 +41,7 @@ export function useLive(
   lowBandwidth: boolean,
   handlers: Handlers,
 ) {
-  const [status, setStatus] = useState<CallStatus>('idle');
+  const [status, setStatus] = useState<LiveStatus>('idle');
   const [isHost, setIsHost] = useState(false);
   const [peers, setPeers] = useState<LivePeer[]>([]);
   const [knockers, setKnockers] = useState<Knocker[]>([]);
@@ -61,6 +64,7 @@ export function useLive(
     admit: (_id: string) => {},
     deny: (_id: string) => {},
     admitAll: () => {},
+    remove: (_id: string) => {},
   });
   const h = useRef(handlers);
   h.current = handlers;
@@ -196,11 +200,16 @@ export function useLive(
       if (!admittedRef.current && !terminal) setStatus(hostHere ? 'waiting' : 'nohost');
     };
 
+    /* Mic and camera start OFF. They come on only if the person chose so in the lobby. */
     const startMedia = async () => {
       const lp = room.localParticipant;
-      let pre: any = {}; try { pre = JSON.parse(sessionStorage.getItem(`brigether:join:${code}`) || '{}'); } catch {} if (pre.mic) { try { await lp.setMicrophoneEnabled(true); } catch {} }
-      if (!lowRef.current) {
-        if (pre.cam) { try { await lp.setCameraEnabled(true); } catch {} }
+      let pre: any = {};
+      try { pre = JSON.parse(sessionStorage.getItem(`brigether:join:${code}`) || '{}'); } catch {}
+      if (pre.mic) {
+        try { await lp.setMicrophoneEnabled(true); } catch {}
+      }
+      if (pre.cam && !lowRef.current) {
+        try { await lp.setCameraEnabled(true); } catch {}
       }
       syncLocal();
     };
@@ -247,6 +256,21 @@ export function useLive(
       try { m = JSON.parse(new TextDecoder().decode(payload)); } catch { return; }
       if (!m || !m.type) return;
       const from: string = p.name || 'Guest';
+
+      if (m.type === 'mute') {
+        /* Only obey the host. Host identities start with "h-" and cannot be faked by guests. */
+        const fromHost = String(p.identity).indexOf('h-') === 0;
+        if (!fromHost || host) return;
+        const mine = room.localParticipant.identity;
+        if (m.all === true || m.to === mine) {
+          Promise.resolve(room.localParticipant.setMicrophoneEnabled(false))
+            .then(() => syncLocal())
+            .catch(() => {});
+          h.current.onMuted?.();
+        }
+        return;
+      }
+
       if (m.type === 'chat') {
         const msg: ChatMsg = { id: String(m.msgId), from, text: String(m.text).slice(0, 2000), me: false };
         setMessages((prev) => prev.concat([msg]));
@@ -259,9 +283,15 @@ export function useLive(
         refresh();
       }
     };
-    const onDisc = () => {
+    const onDisc = (reason?: any) => {
       if (dead || leavingRef.current) return;
       terminal = true;
+      const DR = lk && lk.DisconnectReason;
+      if (DR && reason === DR.PARTICIPANT_REMOVED) {
+        /* Removed while waiting = denied. Removed while inside = removed by the host. */
+        setStatus(admittedRef.current ? 'removed' : 'denied');
+        return;
+      }
       setStatus(admittedRef.current ? 'error' : 'denied');
     };
 
@@ -331,6 +361,9 @@ export function useLive(
           room.remoteParticipants.forEach((p: any) => {
             if (isWaiting(p) && !hidden.has(p.identity)) actions.current.admit(p.identity);
           });
+        },
+        remove: (id: string) => {
+          post('remove', { code, hostKey, identity: id });
         },
       };
 
@@ -425,6 +458,11 @@ export function useLive(
     if (on) actions.current.admitAll();
   }, []);
 
+  /* Host tools */
+  const muteOne = useCallback((id: string) => { sendData({ type: 'mute', to: id }); }, [sendData]);
+  const muteAll = useCallback(() => { sendData({ type: 'mute', all: true }); }, [sendData]);
+  const removePeer = useCallback((id: string) => actions.current.remove(id), []);
+
   const enableAudio = useCallback(() => {
     const r = roomRef.current;
     if (!r) return;
@@ -445,5 +483,6 @@ export function useLive(
     toggleMic, toggleCam, startShare, stopShare,
     sendChat, sendReaction, setHand,
     admit, deny, admitAll, setAutoAdmit, enableAudio, leave,
+    muteOne, muteAll, removePeer,
   };
 }

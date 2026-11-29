@@ -138,10 +138,10 @@ function RoomInner() {
     if (!(info.isHost || status === 'admitted' || status === 'connected')) return;
     mediaStarted.current = true;
     const wantVideo = !info.lowBandwidth;
-    setCamOn(wantVideo);
+    setCamOn(wantVideo && !!info.cam); setMicOn(!!info.mic);
     navigator.mediaDevices
       .getUserMedia({ audio: true, video: wantVideo })
-      .then(setStream)
+      .then((s) => { s.getAudioTracks().forEach((tk) => (tk.enabled = !!info.mic)); s.getVideoTracks().forEach((tk) => (tk.enabled = wantVideo && !!info.cam)); setStream(s); })
       .catch(() => { setCamOn(false); setMicOn(false); })
       .finally(() => setMediaDone(true));
   }, [info, status]);

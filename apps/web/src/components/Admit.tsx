@@ -13,9 +13,12 @@ export function WaitingScreen({
     view = { icon: 'clock', title: 'Waiting for the host to arrive', text: 'The host has not opened this meeting yet. Stay on this page. We keep trying, and you will be let in once the host admits you.', pulse: true };
   } else if (status === 'denied') {
     view = { icon: 'ban', title: 'The host did not let you in', text: 'You can go back and ask the host for a new invite.', pulse: false };
+  } else if (status === 'removed') {
+    view = { icon: 'ban', title: 'The host removed you from this meeting', text: 'You can go back to the home page. If this was a mistake, ask the host for a new invite.', pulse: false };
   } else if (status === 'error') {
     view = { icon: 'alert', title: 'Could not reach the meeting service', text: 'Check your internet connection and reload the page.', pulse: false };
   }
+  const finished = status === 'denied' || status === 'removed';
 
   return (
     <main id="main" className="relative min-h-[100dvh] bg-ink text-white grid place-items-center px-4 py-8">
@@ -32,7 +35,7 @@ export function WaitingScreen({
           <span className="font-mono tracking-widest text-white/70">{code}</span>
         </p>
         <button onClick={onLeave} className="mt-8 px-6 h-12 rounded-full bg-white/10 hover:bg-white/20 font-semibold">
-          {status === 'denied' ? 'Back to home' : 'Cancel'}
+          {finished ? 'Back to home' : 'Cancel'}
         </button>
       </div>
     </main>
@@ -40,7 +43,7 @@ export function WaitingScreen({
 }
 
 export function AdmitPanel({
-  knockers, autoAdmit, onToggleAuto, onAdmit, onDeny, onAdmitAll,
+  knockers, autoAdmit, onToggleAuto, onAdmit, onDeny, onAdmitAll, onMuteAll,
 }: {
   knockers: Knocker[];
   autoAdmit: boolean;
@@ -48,15 +51,24 @@ export function AdmitPanel({
   onAdmit: (id: string) => void;
   onDeny: (id: string) => void;
   onAdmitAll: () => void;
+  onMuteAll?: () => void;
 }) {
   return (
     <div className="relative z-20 px-3 mt-2 flex flex-col items-center gap-2">
-      <button onClick={onToggleAuto} aria-pressed={!autoAdmit}
-        className="text-xs bg-white/10 hover:bg-white/20 rounded-full px-3 py-1.5 font-medium inline-flex items-center gap-1.5">
-        <Icon name="door" className="w-3.5 h-3.5" />
-        Waiting room: <strong>{autoAdmit ? 'Off' : 'On'}</strong>
-        <span className="underline ml-0.5">{autoAdmit ? 'Turn on' : 'Turn off'}</span>
-      </button>
+      <div className="flex flex-wrap justify-center gap-2">
+        <button onClick={onToggleAuto} aria-pressed={!autoAdmit}
+          className="text-xs bg-white/10 hover:bg-white/20 rounded-full px-3 py-1.5 font-medium inline-flex items-center gap-1.5">
+          <Icon name="door" className="w-3.5 h-3.5" />
+          Waiting room: <strong>{autoAdmit ? 'Off' : 'On'}</strong>
+          <span className="underline ml-0.5">{autoAdmit ? 'Turn on' : 'Turn off'}</span>
+        </button>
+        {onMuteAll && (
+          <button onClick={onMuteAll}
+            className="text-xs bg-white/10 hover:bg-white/20 rounded-full px-3 py-1.5 font-medium inline-flex items-center gap-1.5">
+            <Icon name="micOff" className="w-3.5 h-3.5" /> Mute everyone
+          </button>
+        )}
+      </div>
 
       {knockers.length > 0 && (
         <section aria-label="People waiting" className="bg-white text-ink rounded-3xl shadow-2xl w-full max-w-md p-3">

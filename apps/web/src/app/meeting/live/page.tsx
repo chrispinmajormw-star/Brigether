@@ -63,6 +63,7 @@ function LiveInner() {
   const [floaters, setFloaters] = useState<Floater[]>([]);
   const [handUp, setHandUp] = useState(false);
   const [autoAdmit, setAutoAdmit] = useState(false);
+  const [hint, setHint] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const soundRef = useRef(true);
@@ -98,6 +99,10 @@ function LiveInner() {
         showToast(on ? `${n} started presenting` : `${n} stopped presenting`);
         if (soundRef.current) sounds.message();
       },
+      onMuted: () => {
+        showToast('The host muted your microphone');
+        if (soundRef.current) sounds.message();
+      },
     },
   );
   const {
@@ -119,6 +124,18 @@ function LiveInner() {
   const presenterPeer = peers.find((p) => p.presenting);
   const presenting = sharing || !!presenterPeer;
 
+  const inRoom = status === 'connected';
+  useEffect(() => {
+    if (!inRoom) return;
+    const t = setTimeout(() => setHint(true), 1500);
+    return () => clearTimeout(t);
+  }, [inRoom]);
+  useEffect(() => {
+    if (!hint) return;
+    const t = setTimeout(() => setHint(false), 14000);
+    return () => clearTimeout(t);
+  }, [hint]);
+
   useEffect(() => { if (isHost && soundRef.current) sounds.join(); }, [isHost]);
 
   function toggleHand() {
@@ -139,6 +156,17 @@ function LiveInner() {
     if (!composerOpen) setReactOpen(false);
     setComposerOpen(!composerOpen);
   }
+  function muteGuest(p: LivePeer) {
+    live.muteOne(p.id);
+    showToast(`Muted ${p.name}`);
+  }
+  function muteEveryone() {
+    live.muteAll();
+    showToast('Everyone was muted');
+  }
+  function removeGuest(p: LivePeer) {
+    if (window.confirm(`Remove ${p.name} from the meeting?`)) live.removePeer(p.id);
+  }
   function goFullscreen() {
     stageRef.current?.requestFullscreen?.();
   }
@@ -155,7 +183,7 @@ function LiveInner() {
   if (!info) return <main id="main" className="min-h-[100dvh] bg-ink grid place-items-center text-white/60">Joining…</main>;
 
   if (status === 'connected') everIn.current = true;
-  if (!everIn.current) {
+  if (status === 'removed' || !everIn.current) {
     return <WaitingScreen status={status} code={code} name={info.displayName} onLeave={() => { live.leave(); router.push('/'); }} />;
   }
 
@@ -182,6 +210,8 @@ function LiveInner() {
 
   const peerTile = (p: LivePeer, i: number, compact: boolean) => {
     const showVid = p.camOn && !!p.cam;
+    const tool = compact ? 'w-7 h-7' : 'w-9 h-9';
+    const toolIcon = compact ? 'w-3.5 h-3.5' : 'w-4 h-4';
     return (
       <div key={p.id} className={`relative aspect-video bg-white/5 ring-1 ring-white/10 grid place-items-center overflow-hidden ${compact ? 'rounded-2xl' : 'rounded-[2rem]'}`}>
         <MediaView track={p.cam} show={showVid} />
@@ -191,6 +221,20 @@ function LiveInner() {
           </div>
         )}
         {p.hand && <HandBadge small={compact} />}
+        {isHost && !p.host && (
+          <div className="absolute top-2 left-2 flex gap-1.5">
+            {p.micOn && (
+              <button onClick={() => muteGuest(p)} aria-label={`Mute ${p.name}`} title={`Mute ${p.name}`}
+                className={`${tool} rounded-full bg-black/60 hover:bg-black/80 grid place-items-center`}>
+                <Icon name="micOff" className={toolIcon} />
+              </button>
+            )}
+            <button onClick={() => removeGuest(p)} aria-label={`Remove ${p.name} from the meeting`} title={`Remove ${p.name}`}
+              className={`${tool} rounded-full bg-black/60 hover:bg-danger grid place-items-center`}>
+              <Icon name="ban" className={toolIcon} />
+            </button>
+          </div>
+        )}
         <span className={`absolute bg-black/60 rounded-full inline-flex items-center gap-1.5 ${compact ? 'left-2 bottom-2 text-xs px-2.5 py-1' : 'left-4 bottom-4 text-sm px-3.5 py-1.5'}`}>
           {!p.micOn && <Icon name="micOff" className="w-3 h-3 text-red-400" />}
           {p.presenting && <Icon name="screen" className="w-3.5 h-3.5 text-brand" />}
@@ -239,7 +283,21 @@ function LiveInner() {
           onAdmit={live.admit}
           onDeny={live.deny}
           onAdmitAll={live.admitAll}
+          onMuteAll={peers.length > 0 ? muteEveryone : undefined}
         />
+      )}
+
+      {hint && !micOn && !camOn && (
+        <div role="status" className="relative z-10 flex justify-center mt-2 px-3">
+          <div className="max-w-full bg-white/10 backdrop-blur rounded-full pl-4 pr-1.5 py-1.5 flex items-center gap-2 text-xs sm:text-sm">
+            <Icon name="micOff" className="w-4 h-4 text-red-300 shrink-0" />
+            <span>Your mic and camera are off. Use the buttons below to turn them on.</span>
+            <button onClick={() => setHint(false)} aria-label="Dismiss"
+              className="w-8 h-8 rounded-full hover:bg-white/15 grid place-items-center shrink-0">
+              <Icon name="x" className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
       )}
 
       {audioBlocked && (
