@@ -3,8 +3,8 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Icon, Logo } from '@/components/Icons';
 import { Backdrop } from '@/components/Centered';
-import { EmojiPicker } from '@/components/EmojiPicker';
 import { WaitingScreen, AdmitPanel } from '@/components/Admit';
+import { ChatOverlay, ChatComposer, ChatHistory } from '@/components/LiveChat';
 import { useLive } from '@/lib/useLive';
 import type { LivePeer } from '@/lib/useLive';
 import { sounds } from '@/lib/sounds';
@@ -54,26 +54,21 @@ function LiveInner() {
 
   const [info, setInfo] = useState<any>(null);
   const [canShare, setCanShare] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
-  const [unread, setUnread] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [draft, setDraft] = useState('');
   const [reactOpen, setReactOpen] = useState(false);
-  const [emojiOpen, setEmojiOpen] = useState(false);
   const [floaters, setFloaters] = useState<Floater[]>([]);
   const [handUp, setHandUp] = useState(false);
   const [autoAdmit, setAutoAdmit] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
   const soundRef = useRef(true);
-  const chatRef = useRef(false);
   const toastTimer = useRef<any>(null);
   const everIn = useRef(false);
   soundRef.current = soundOn;
-  chatRef.current = chatOpen;
 
   function showToast(text: string) {
     setToast(text);
@@ -98,13 +93,9 @@ function LiveInner() {
         if (on) { showToast(`${n} raised a hand`); if (soundRef.current) sounds.message(); }
       },
       onReaction: (n, emoji) => { pushFloater(emoji, n); },
-      onChat: () => {
-        if (!chatRef.current) setUnread((n) => n + 1);
-        if (soundRef.current) sounds.message();
-      },
+      onChat: () => { if (soundRef.current) sounds.message(); },
       onPresent: (n, on) => {
         showToast(on ? `${n} started presenting` : `${n} stopped presenting`);
-        if (on) setChatOpen(true);
         if (soundRef.current) sounds.message();
       },
     },
@@ -128,10 +119,7 @@ function LiveInner() {
   const presenterPeer = peers.find((p) => p.presenting);
   const presenting = sharing || !!presenterPeer;
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, chatOpen]);
-  useEffect(() => { if (chatOpen) setUnread(0); }, [chatOpen]);
   useEffect(() => { if (isHost && soundRef.current) sounds.join(); }, [isHost]);
-  useEffect(() => { if (sharing) setChatOpen(true); }, [sharing]);
 
   function toggleHand() {
     const next = !handUp;
@@ -142,6 +130,14 @@ function LiveInner() {
     const next = !autoAdmit;
     setAutoAdmit(next);
     live.setAutoAdmit(next);
+  }
+  function toggleReact() {
+    if (!reactOpen) setComposerOpen(false);
+    setReactOpen(!reactOpen);
+  }
+  function toggleChat() {
+    if (!composerOpen) setReactOpen(false);
+    setComposerOpen(!composerOpen);
   }
   function goFullscreen() {
     stageRef.current?.requestFullscreen?.();
@@ -154,13 +150,6 @@ function LiveInner() {
     const base = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
     const link = `${window.location.origin}${base}/meeting/lobby/?code=${code}`;
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {}
-  }
-  function send(e: React.FormEvent) {
-    e.preventDefault();
-    const text = draft.trim();
-    if (!text) return;
-    live.sendChat(text);
-    setDraft('');
   }
 
   if (!info) return <main id="main" className="min-h-[100dvh] bg-ink grid place-items-center text-white/60">Joining…</main>;
@@ -211,44 +200,6 @@ function LiveInner() {
       </div>
     );
   };
-
-  const chatContent = (
-    <>
-      <div className="h-14 px-5 flex items-center justify-between border-b border-ink/10 shrink-0">
-        <h2 className="font-bold">Chat</h2>
-        <button onClick={() => setChatOpen(false)} aria-label="Close chat" className="p-2 rounded-full hover:bg-sand">
-          <Icon name="x" className="w-4 h-4" />
-        </button>
-      </div>
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0" aria-live="polite">
-        {messages.length === 0 && <p className="text-sm text-ink/50 text-center mt-6">No messages yet. Say hello!</p>}
-        {messages.map((m) => (
-          <div key={m.id} className={m.me ? 'flex justify-end' : ''}>
-            <div className={`max-w-[85%] px-4 py-2 rounded-2xl text-sm ${m.me ? 'bg-ink text-white' : 'bg-sand'}`}>
-              {!m.me && <p className="text-xs font-semibold text-ink/50">{m.from}</p>}
-              {m.text}
-            </div>
-          </div>
-        ))}
-        <div ref={endRef} />
-      </div>
-      {emojiOpen && (
-        <div className="border-t border-ink/10 shrink-0">
-          <EmojiPicker onPick={(e) => setDraft((d) => d + e)} />
-        </div>
-      )}
-      <form onSubmit={send} className="p-3 border-t border-ink/10 flex gap-2 shrink-0">
-        <button type="button" onClick={() => setEmojiOpen(!emojiOpen)} aria-label="Emoji pack" aria-pressed={emojiOpen}
-          className={`w-11 h-11 rounded-full grid place-items-center shrink-0 ${emojiOpen ? 'bg-ink/10' : 'bg-sand hover:bg-ink/10'}`}>
-          <Icon name="smile" />
-        </button>
-        <input className="input !py-2.5" placeholder="Send a message" value={draft} onChange={(e) => setDraft(e.target.value)} />
-        <button className="w-11 h-11 rounded-full bg-brand text-ink grid place-items-center shrink-0" aria-label="Send">
-          <Icon name="send" className="w-4 h-4" />
-        </button>
-      </form>
-    </>
-  );
 
   const shareDisabled = !canShare || (!!presenterPeer && !sharing);
   const shareTitle = !canShare
@@ -313,7 +264,7 @@ function LiveInner() {
 
       <main id="main" className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 pt-4 pb-28 gap-5">
         {presenting ? (
-          <div className="w-full max-w-7xl grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="w-full max-w-7xl grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
             <div ref={stageRef}
               className="relative bg-black rounded-[2rem] overflow-hidden ring-1 ring-white/10 aspect-video lg:aspect-auto lg:h-[calc(100vh-12rem)] grid place-items-center">
               {sharing ? (
@@ -353,16 +304,9 @@ function LiveInner() {
               )}
             </div>
 
-            <div className="flex flex-col gap-3 min-h-0 lg:h-[calc(100vh-12rem)]">
-              <div className="grid grid-cols-2 gap-2 overflow-y-auto shrink-0 max-h-56">
-                {selfTile(true)}
-                {peers.map((p, i) => peerTile(p, i, true))}
-              </div>
-              {chatOpen && (
-                <aside aria-label="Chat" className="bg-white text-ink rounded-3xl flex flex-col flex-1 min-h-[18rem] lg:min-h-0 overflow-hidden">
-                  {chatContent}
-                </aside>
-              )}
+            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-1 gap-2 overflow-y-auto content-start lg:h-[calc(100vh-12rem)]">
+              {selfTile(true)}
+              {peers.map((p, i) => peerTile(p, i, true))}
             </div>
           </div>
         ) : alone ? (
@@ -380,12 +324,9 @@ function LiveInner() {
         )}
       </main>
 
-      {chatOpen && !presenting && (
-        <aside aria-label="Chat"
-          className="fixed inset-x-0 top-0 h-[100dvh] sm:h-auto sm:inset-auto sm:right-5 sm:top-20 sm:bottom-28 sm:w-80 bg-white text-ink sm:rounded-3xl shadow-2xl flex flex-col z-30">
-          {chatContent}
-        </aside>
-      )}
+      <ChatOverlay messages={messages} lifted={composerOpen} />
+      {composerOpen && <ChatComposer onSend={live.sendChat} onShowAll={() => setHistoryOpen(true)} />}
+      {historyOpen && <ChatHistory messages={messages} onClose={() => setHistoryOpen(false)} />}
 
       <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-20 bottom-24 z-30 overflow-hidden">
         {floaters.map((f) => (
@@ -430,7 +371,7 @@ function LiveInner() {
             className={`${ctrl} max-sm:hidden disabled:opacity-35 disabled:cursor-not-allowed ${sharing ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
             <Icon name="screen" />
           </button>
-          <button onClick={() => setReactOpen(!reactOpen)} aria-label="Reactions and raise hand" aria-pressed={reactOpen}
+          <button onClick={toggleReact} aria-label="Reactions and raise hand" aria-pressed={reactOpen}
             className={`${ctrl} ${reactOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
             <Icon name="smile" />
             {handUp && (
@@ -439,12 +380,9 @@ function LiveInner() {
               </span>
             )}
           </button>
-          <button onClick={() => setChatOpen(!chatOpen)} aria-label="Toggle chat" aria-pressed={chatOpen}
-            className={`${ctrl} ${chatOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
+          <button onClick={toggleChat} aria-label="Type a message" aria-pressed={composerOpen}
+            className={`${ctrl} ${composerOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
             <Icon name="chat" />
-            {unread > 0 && !chatOpen && (
-              <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-danger text-white text-xs font-bold grid place-items-center">{unread}</span>
-            )}
           </button>
           <button onClick={leave} className="h-11 sm:h-12 px-4 sm:px-6 rounded-full bg-danger text-white font-semibold hover:brightness-110">Leave</button>
         </div>

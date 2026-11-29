@@ -35,3 +35,10 @@ input, select, textarea { font-size: 16px; }
 @media (prefers-reduced-motion: reduce) {
   .float-emoji { animation-duration: 1.2s; }
 }
+@keyframes chatlife {
+  0%   { opacity: 0; transform: translateY(8px); }
+  4%   { opacity: 1; transform: translateY(0); }
+  85%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+.chat-bubble { animation: chatlife 9s ease-out forwards; }
