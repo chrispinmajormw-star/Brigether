@@ -3,6 +3,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { hostKeyFor, liveEnabled } from '@/lib/liveConfig';
+import { getSettings } from '@/lib/settings';
 import { Icon } from '@/components/Icons';
 import { Centered } from '@/components/Centered';
 
@@ -30,8 +31,12 @@ function LobbyInner() {
     api.getMeeting(code)
       .then(async (m) => {
         setMeeting(m);
-        setLowBandwidth(!!m.lowBandwidthDefault);
-        try { const u = await api.me(); setIsHost(!!m.hostId && m.hostId === u.id); } catch {}
+        setLowBandwidth(!!m.lowBandwidthDefault || getSettings().lowData);
+        try {
+          const u = await api.me();
+          setIsHost(!!m.hostId && m.hostId === u.id);
+          setDisplayName((d) => d || u.displayName);
+        } catch {}
       })
       .catch((e) => setError(e.message));
   }, [code]);
@@ -91,8 +96,10 @@ function LobbyInner() {
           ...tk,
           displayName: displayName.trim(),
           lowBandwidth,
-          isHost: isHost || !!hostKey, mic: micOn, cam: camOn && !lowBandwidth,
+          isHost: isHost || !!hostKey,
           hostKey,
+          mic: micOn,
+          cam: camOn && !lowBandwidth,
         }),
       );
       stopMedia();

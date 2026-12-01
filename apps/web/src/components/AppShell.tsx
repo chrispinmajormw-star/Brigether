@@ -32,6 +32,10 @@ export function AppShell({ children, name }: { children: React.ReactNode; name?:
           {link('/join', 'Join')}
           {name && (
             <>
+              <Link href="/settings" aria-label="Settings" title="Settings"
+                className={`px-2.5 sm:px-3 py-2.5 rounded-full transition ${pathname.startsWith('/settings') ? 'bg-ink text-white' : 'text-ink/70 hover:bg-sand'}`}>
+                <Icon name="settings" className="w-4 h-4" />
+              </Link>
               <span className="hidden sm:block w-px h-6 bg-ink/10 mx-2" />
               <span className="hidden sm:grid w-8 h-8 rounded-full bg-brand text-ink font-bold place-items-center" title={name}>
                 {name.charAt(0).toUpperCase()}

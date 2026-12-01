@@ -2,7 +2,7 @@ import * as React from 'react';
 import {
   Video, VideoOff, Mic, MicOff, Send, LogOut, Signal, Lock, Link as LinkIcon, Copy,
   MessageSquare, X, Check, MonitorUp, Users, Bell, BellOff, Hand, Smile,
-  DoorOpen, Clock, Ban, TriangleAlert, Plug,
+  DoorOpen, Clock, Ban, TriangleAlert, Plug, Settings, User, Trash2, Volume2,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -31,6 +31,10 @@ const icons: Record<string, LucideIcon> = {
   ban: Ban,
   alert: TriangleAlert,
   plug: Plug,
+  settings: Settings,
+  user: User,
+  trash: Trash2,
+  volume: Volume2,
 };
 
 export function Icon({ name, className = 'w-5 h-5' }: { name: string; className?: string }) {

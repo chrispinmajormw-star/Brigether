@@ -1,3 +1,5 @@
+import { getSettings } from './settings';
+
 let ctx: AudioContext | null = null;
 
 function audio(): AudioContext | null {
@@ -27,9 +29,13 @@ function tone(freq: number, start: number, dur: number, vol = 0.15) {
   osc.stop(t0 + dur + 0.05);
 }
 
+function allowed(): boolean {
+  return getSettings().sounds;
+}
+
 export const sounds = {
-  join() { tone(660, 0, 0.14); tone(880, 0.13, 0.22); },
-  leave() { tone(880, 0, 0.14); tone(520, 0.13, 0.24); },
-  message() { tone(1040, 0, 0.09, 0.12); tone(1320, 0.1, 0.12, 0.1); },
-  knock() { tone(740, 0, 0.1, 0.16); tone(740, 0.16, 0.1, 0.16); tone(988, 0.32, 0.2, 0.14); },
+  join() { if (allowed()) { tone(660, 0, 0.14); tone(880, 0.13, 0.22); } },
+  leave() { if (allowed()) { tone(880, 0, 0.14); tone(520, 0.13, 0.24); } },
+  message() { if (allowed()) { tone(1040, 0, 0.09, 0.12); tone(1320, 0.1, 0.12, 0.1); } },
+  knock() { if (allowed()) { tone(740, 0, 0.1, 0.16); tone(740, 0.16, 0.1, 0.16); tone(988, 0.32, 0.2, 0.14); } },
 };
