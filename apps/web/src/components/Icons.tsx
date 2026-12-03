@@ -3,6 +3,8 @@ import {
   Video, VideoOff, Mic, MicOff, Send, LogOut, Signal, Lock, Link as LinkIcon, Copy,
   MessageSquare, X, Check, MonitorUp, Users, Bell, BellOff, Hand, Smile,
   DoorOpen, Clock, Ban, TriangleAlert, Plug, Settings, User, Trash2, Volume2,
+  ZoomIn, ZoomOut, Maximize2, Minimize2, PictureInPicture2, ChevronLeft, ChevronRight,
+  Image as ImageIcon, Camera,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -35,6 +37,15 @@ const icons: Record<string, LucideIcon> = {
   user: User,
   trash: Trash2,
   volume: Volume2,
+  zoomIn: ZoomIn,
+  zoomOut: ZoomOut,
+  expand: Maximize2,
+  shrink: Minimize2,
+  pip: PictureInPicture2,
+  chevronLeft: ChevronLeft,
+  chevronRight: ChevronRight,
+  image: ImageIcon,
+  camera: Camera,
 };
 
 export function Icon({ name, className = 'w-5 h-5' }: { name: string; className?: string }) {

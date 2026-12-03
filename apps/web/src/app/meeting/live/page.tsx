@@ -1,12 +1,19 @@
 'use client';
 import { Suspense, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Icon, Logo } from '@/components/Icons';
 import { Backdrop } from '@/components/Centered';
 import { WaitingScreen, AdmitPanel } from '@/components/Admit';
 import { ChatOverlay, ChatComposer, ChatHistory } from '@/components/LiveChat';
+import { ShareStage } from '@/components/ShareStage';
+import { PresenterPanel, HandsBar } from '@/components/PresenterPanel';
+import { PresentMenu } from '@/components/PresentMenu';
 import { useLive } from '@/lib/useLive';
 import type { LivePeer } from '@/lib/useLive';
+import { usePip } from '@/lib/usePip';
+import { startSlides, startRearCamera } from '@/lib/present';
+import type { SlideDeck } from '@/lib/present';
 import { sounds } from '@/lib/sounds';
 
 const QUICK = ['👍', '👏', '❤️', '😂', '🎉', '🙏'];
@@ -56,6 +63,7 @@ function LiveInner() {
   const [canShare, setCanShare] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [presentOpen, setPresentOpen] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -64,12 +72,18 @@ function LiveInner() {
   const [handUp, setHandUp] = useState(false);
   const [autoAdmit, setAutoAdmit] = useState(false);
   const [hint, setHint] = useState(false);
+  const [source, setSource] = useState<'' | 'screen' | 'photos' | 'camera'>('');
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [slideCount, setSlideCount] = useState(0);
 
-  const stageRef = useRef<HTMLDivElement>(null);
   const soundRef = useRef(true);
   const toastTimer = useRef<any>(null);
   const everIn = useRef(false);
+  const deckRef = useRef<SlideDeck | null>(null);
+  const camRef = useRef<MediaStream | null>(null);
   soundRef.current = soundOn;
+
+  const pip = usePip();
 
   function showToast(text: string) {
     setToast(text);
@@ -123,6 +137,7 @@ function LiveInner() {
   const sharing = !!localScreen;
   const presenterPeer = peers.find((p) => p.presenting);
   const presenting = sharing || !!presenterPeer;
+  const raised = (handUp ? ['You'] : []).concat(peers.filter((p) => p.hand).map((p) => p.name));
 
   const inRoom = status === 'connected';
   useEffect(() => {
@@ -138,6 +153,28 @@ function LiveInner() {
 
   useEffect(() => { if (isHost && soundRef.current) sounds.join(); }, [isHost]);
 
+  /* When presenting ends, clean up photos, camera and the floating panel. */
+  useEffect(() => {
+    if (sharing) return;
+    if (deckRef.current) { deckRef.current.stop(); deckRef.current = null; }
+    if (camRef.current) { camRef.current.getTracks().forEach((t) => t.stop()); camRef.current = null; }
+    setSource('');
+    pip.close();
+  }, [sharing]); // eslint-disable-line
+
+  /* Arrow keys flip photos. */
+  useEffect(() => {
+    if (source !== 'photos') return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') deckRef.current?.next();
+      else if (e.key === 'ArrowLeft') deckRef.current?.prev();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [source]);
+
   function toggleHand() {
     const next = !handUp;
     setHandUp(next);
@@ -149,13 +186,56 @@ function LiveInner() {
     live.setAutoAdmit(next);
   }
   function toggleReact() {
-    if (!reactOpen) setComposerOpen(false);
+    if (!reactOpen) { setComposerOpen(false); setPresentOpen(false); }
     setReactOpen(!reactOpen);
   }
   function toggleChat() {
-    if (!composerOpen) setReactOpen(false);
+    if (!composerOpen) { setReactOpen(false); setPresentOpen(false); }
     setComposerOpen(!composerOpen);
   }
+  function togglePresent() {
+    if (sharing) { stopPresenting(); return; }
+    if (!presentOpen) { setReactOpen(false); setComposerOpen(false); }
+    setPresentOpen(!presentOpen);
+  }
+
+  async function presentScreen() {
+    setPresentOpen(false);
+    setSource('screen');
+    await live.startShare();
+  }
+  async function presentPhotos(files: File[]) {
+    setPresentOpen(false);
+    if (files.length === 0) return;
+    const deck = await startSlides(files, (i) => setSlideIdx(i));
+    if (!deck) { showToast('Could not open those pictures. Choose image files.'); return; }
+    const ok = await live.shareCustom(deck.track, () => { stopPresenting(); });
+    if (!ok) { deck.stop(); showToast('Could not start presenting. Try again.'); return; }
+    deckRef.current = deck;
+    setSlideCount(deck.count);
+    setSource('photos');
+  }
+  async function presentCamera() {
+    setPresentOpen(false);
+    if (camOn) {
+      await live.toggleCam();
+      showToast('Your own camera is off while you show the rear camera.');
+    }
+    const stream = await startRearCamera();
+    if (!stream) { showToast('Could not open the camera. Allow camera access and try again.'); return; }
+    const ok = await live.shareCustom(stream.getVideoTracks()[0], () => { stopPresenting(); });
+    if (!ok) { stream.getTracks().forEach((t) => t.stop()); showToast('Could not start presenting. Try again.'); return; }
+    camRef.current = stream;
+    setSource('camera');
+  }
+  async function stopPresenting() {
+    if (deckRef.current) { deckRef.current.stop(); deckRef.current = null; }
+    if (camRef.current) { camRef.current.getTracks().forEach((t) => t.stop()); camRef.current = null; }
+    await live.unshareCustom();
+    await live.stopShare();
+    setSource('');
+  }
+
   function muteGuest(p: LivePeer) {
     live.muteOne(p.id);
     showToast(`Muted ${p.name}`);
@@ -167,10 +247,8 @@ function LiveInner() {
   function removeGuest(p: LivePeer) {
     if (window.confirm(`Remove ${p.name} from the meeting?`)) live.removePeer(p.id);
   }
-  function goFullscreen() {
-    stageRef.current?.requestFullscreen?.();
-  }
   function leave() {
+    stopPresenting();
     live.leave();
     router.push('/');
   }
@@ -178,6 +256,10 @@ function LiveInner() {
     const base = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
     const link = `${window.location.origin}${base}/meeting/lobby/?code=${code}`;
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {}
+  }
+  async function floatPanel() {
+    const ok = await pip.open(380, 560);
+    if (!ok) showToast('Could not open the floating panel in this browser.');
   }
 
   if (!info) return <main id="main" className="min-h-[100dvh] bg-ink grid place-items-center text-white/60">Joining…</main>;
@@ -188,10 +270,15 @@ function LiveInner() {
   }
 
   const initial = info.displayName.charAt(0).toUpperCase();
-  const ctrl = 'w-11 h-11 sm:w-12 sm:h-12 rounded-full grid place-items-center transition relative';
+  const ctrl = 'w-10 h-10 sm:w-12 sm:h-12 rounded-full grid place-items-center transition relative';
   const count = peers.length + 1;
   const alone = peers.length === 0;
   const selfShowsVideo = camOn && !!localCam;
+  const sourceLabel =
+    source === 'photos' ? 'photos' : source === 'camera' ? 'your camera' : (SURFACE[surface] ?? 'your screen');
+  const slides = source === 'photos' && slideCount > 0
+    ? { index: slideIdx, count: slideCount, prev: () => deckRef.current?.prev(), next: () => deckRef.current?.next() }
+    : null;
 
   const selfTile = (compact: boolean) => (
     <div className={`relative overflow-hidden bg-white/5 ring-1 ring-white/10 grid place-items-center aspect-video ${compact ? 'rounded-2xl' : 'rounded-[2rem]'} ${!compact && alone ? 'max-h-[62vh] w-full max-w-4xl' : ''}`}>
@@ -245,12 +332,10 @@ function LiveInner() {
     );
   };
 
-  const shareDisabled = !canShare || (!!presenterPeer && !sharing);
-  const shareTitle = !canShare
-    ? 'Screen sharing is not supported on this device'
-    : presenterPeer && !sharing
+  const shareDisabled = !!presenterPeer && !sharing;
+  const shareTitle = presenterPeer && !sharing
     ? `${presenterPeer.name} is presenting`
-    : sharing ? 'Stop presenting' : 'Present your screen';
+    : sharing ? 'Stop presenting' : 'Present';
 
   return (
     <div className="relative min-h-[100dvh] bg-ink text-white flex flex-col">
@@ -287,7 +372,7 @@ function LiveInner() {
         />
       )}
 
-      {hint && !micOn && !camOn && (
+      {hint && !micOn && !camOn && !sharing && (
         <div role="status" className="relative z-10 flex justify-center mt-2 px-3">
           <div className="max-w-full bg-white/10 backdrop-blur rounded-full pl-4 pr-1.5 py-1.5 flex items-center gap-2 text-xs sm:text-sm">
             <Icon name="micOff" className="w-4 h-4 text-red-300 shrink-0" />
@@ -321,50 +406,49 @@ function LiveInner() {
       )}
 
       <main id="main" className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 pt-4 pb-28 gap-5">
-        {presenting ? (
+        {sharing ? (
+          <PresenterPanel
+            variant="page"
+            sourceLabel={sourceLabel}
+            previewTrack={localScreen}
+            raised={raised}
+            peers={peers}
+            messages={messages}
+            slides={slides}
+            micOn={micOn}
+            camOn={camOn}
+            onToggleMic={live.toggleMic}
+            onToggleCam={live.toggleCam}
+            onStop={stopPresenting}
+            canFloat={pip.supported}
+            floating={!!pip.win}
+            onFloat={floatPanel}
+            onUnfloat={pip.close}
+            tiles={peers.map((p, i) => peerTile(p, i, true))}
+          />
+        ) : presenterPeer ? (
           <div className="w-full max-w-7xl grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
-            <div ref={stageRef}
-              className="relative bg-black rounded-[2rem] overflow-hidden ring-1 ring-white/10 aspect-video lg:aspect-auto lg:h-[calc(100vh-12rem)] grid place-items-center">
-              {sharing ? (
-                <>
-                  <MediaView track={localScreen} contain />
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                    <span className="bg-brand text-ink text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-full">
-                      You are presenting {SURFACE[surface] ?? 'your screen'}
-                    </span>
-                    <div className="flex gap-2">
-                      <button onClick={goFullscreen} className="bg-white/15 hover:bg-white/25 text-sm px-3.5 py-1.5 rounded-full font-medium">Full screen</button>
-                      <button onClick={live.stopShare} className="bg-danger hover:brightness-110 text-sm px-3.5 py-1.5 rounded-full font-semibold">Stop</button>
-                    </div>
-                  </div>
-                  {surface === 'monitor' && (
-                    <p className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/70 text-xs px-3 py-1.5 rounded-full text-white/80 whitespace-nowrap">
-                      Tip: sharing this page's screen shows screens inside screens. Share another window or tab.
-                    </p>
-                  )}
-                </>
-              ) : presenterPeer?.screen ? (
-                <>
-                  <MediaView track={presenterPeer.screen} contain />
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                    <span className="bg-brand text-ink text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-full">
-                      {presenterPeer.name} is presenting
-                    </span>
-                    <button onClick={goFullscreen} className="bg-white/15 hover:bg-white/25 text-sm px-3.5 py-1.5 rounded-full font-medium">Full screen</button>
-                  </div>
-                </>
-              ) : (
-                <div className="text-center px-6">
+            {presenterPeer.screen ? (
+              <ShareStage
+                track={presenterPeer.screen}
+                label={`${presenterPeer.name} is presenting`}
+                className="rounded-[2rem] ring-1 ring-white/10 aspect-video lg:aspect-auto lg:h-[calc(100vh-12rem)]"
+              />
+            ) : (
+              <div className="rounded-[2rem] bg-black ring-1 ring-white/10 aspect-video lg:aspect-auto lg:h-[calc(100vh-12rem)] grid place-items-center text-center px-6">
+                <div>
                   <Icon name="screen" className="w-12 h-12 mx-auto mb-3 text-brand" />
-                  <p className="text-xl font-bold">{presenterPeer?.name} is presenting</p>
+                  <p className="text-xl font-bold">{presenterPeer.name} is presenting</p>
                   <p className="text-sm text-white/55 mt-2">Loading their screen…</p>
                 </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-1 gap-2 overflow-y-auto content-start lg:h-[calc(100vh-12rem)]">
-              {selfTile(true)}
-              {peers.map((p, i) => peerTile(p, i, true))}
+              </div>
+            )}
+            <div className="space-y-3 lg:h-[calc(100vh-12rem)] lg:overflow-y-auto">
+              <HandsBar names={raised} />
+              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-1 gap-2 content-start">
+                {selfTile(true)}
+                {peers.map((p, i) => peerTile(p, i, true))}
+              </div>
             </div>
           </div>
         ) : alone ? (
@@ -382,6 +466,23 @@ function LiveInner() {
         )}
       </main>
 
+      {pip.win && sharing && createPortal(
+        <PresenterPanel
+          variant="pip"
+          sourceLabel={sourceLabel}
+          raised={raised}
+          peers={peers}
+          messages={messages}
+          slides={slides}
+          micOn={micOn}
+          camOn={camOn}
+          onToggleMic={live.toggleMic}
+          onToggleCam={live.toggleCam}
+          onStop={stopPresenting}
+        />,
+        pip.win.document.body,
+      )}
+
       <ChatOverlay messages={messages} lifted={composerOpen} />
       {composerOpen && <ChatComposer onSend={live.sendChat} onShowAll={() => setHistoryOpen(true)} />}
       {historyOpen && <ChatHistory messages={messages} onClose={() => setHistoryOpen(false)} />}
@@ -395,8 +496,18 @@ function LiveInner() {
         ))}
       </div>
 
+      {presentOpen && (
+        <PresentMenu
+          canScreen={canShare}
+          onScreen={presentScreen}
+          onPhotos={presentPhotos}
+          onCamera={presentCamera}
+          onClose={() => setPresentOpen(false)}
+        />
+      )}
+
       {reactOpen && (
-        <div className="fixed bottom-20 sm:bottom-24 inset-x-0 flex justify-center z-30 px-3 pb-[env(safe-area-inset-bottom)]">
+        <div className="fixed bottom-[4.75rem] sm:bottom-24 inset-x-0 flex justify-center z-30 px-3 pb-[env(safe-area-inset-bottom)]">
           <div role="group" aria-label="Reactions" className="bg-white text-ink rounded-3xl p-2 flex flex-col gap-1.5 shadow-2xl">
             <div className="flex gap-1 justify-center">
               {QUICK.map((e) => (
@@ -424,9 +535,9 @@ function LiveInner() {
             className={`${ctrl} ${camOn ? 'bg-sand hover:bg-ink/10' : 'bg-danger text-white'}`}>
             <Icon name={camOn ? 'video' : 'videoOff'} />
           </button>
-          <button onClick={() => (sharing ? live.stopShare() : live.startShare())} disabled={shareDisabled}
-            aria-label={shareTitle} title={shareTitle} aria-pressed={sharing}
-            className={`${ctrl} max-sm:hidden disabled:opacity-35 disabled:cursor-not-allowed ${sharing ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
+          <button onClick={togglePresent} disabled={shareDisabled}
+            aria-label={shareTitle} title={shareTitle} aria-pressed={sharing || presentOpen}
+            className={`${ctrl} disabled:opacity-35 disabled:cursor-not-allowed ${sharing || presentOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
             <Icon name="screen" />
           </button>
           <button onClick={toggleReact} aria-label="Reactions and raise hand" aria-pressed={reactOpen}
@@ -442,7 +553,7 @@ function LiveInner() {
             className={`${ctrl} ${composerOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
             <Icon name="chat" />
           </button>
-          <button onClick={leave} className="h-11 sm:h-12 px-4 sm:px-6 rounded-full bg-danger text-white font-semibold hover:brightness-110">Leave</button>
+          <button onClick={leave} className="h-10 sm:h-12 px-3.5 sm:px-6 rounded-full bg-danger text-white font-semibold hover:brightness-110">Leave</button>
         </div>
       </footer>
     </div>

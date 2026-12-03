@@ -7,8 +7,7 @@ import type { ChatMsg } from '@/lib/useCall';
 const SHOW_MS = 9000;
 const MAX_SHOWN = 5;
 
-/* Messages float over the video and fade away by themselves. */
-export function ChatOverlay({ messages, lifted }: { messages: ChatMsg[]; lifted: boolean }) {
+function useBubbles(messages: ChatMsg[]) {
   const [shown, setShown] = useState<ChatMsg[]>([]);
   const seen = useRef<Set<string>>(new Set());
   const timers = useRef<any[]>([]);
@@ -26,15 +25,14 @@ export function ChatOverlay({ messages, lifted }: { messages: ChatMsg[]; lifted:
   }, [messages]);
 
   useEffect(() => () => { timers.current.forEach((t) => clearTimeout(t)); }, []);
+  return shown;
+}
 
+/* Messages that appear, then fade away by themselves. */
+export function ChatBubbles({ messages, className = '' }: { messages: ChatMsg[]; className?: string }) {
+  const shown = useBubbles(messages);
   return (
-    <div
-      role="log"
-      aria-live="polite"
-      className={`pointer-events-none fixed left-3 z-20 flex flex-col items-start gap-1.5 w-[min(80vw,22rem)] pb-[env(safe-area-inset-bottom)] ${
-        lifted ? 'bottom-[9.25rem] sm:bottom-[9.5rem]' : 'bottom-[5.5rem] sm:bottom-24'
-      }`}
-    >
+    <div role="log" aria-live="polite" className={className}>
       {shown.map((m) => (
         <div key={m.id} className="chat-bubble max-w-full break-words rounded-2xl bg-black/50 backdrop-blur-sm px-3 py-1.5 text-sm text-white shadow-lg">
           <span className={`font-bold mr-1.5 ${m.me ? 'text-brand' : 'text-white/70'}`}>{m.me ? 'You' : m.from}</span>
@@ -42,6 +40,18 @@ export function ChatOverlay({ messages, lifted }: { messages: ChatMsg[]; lifted:
         </div>
       ))}
     </div>
+  );
+}
+
+/* Floating over the video, bottom-left. */
+export function ChatOverlay({ messages, lifted }: { messages: ChatMsg[]; lifted: boolean }) {
+  return (
+    <ChatBubbles
+      messages={messages}
+      className={`pointer-events-none fixed left-3 z-20 flex flex-col items-start gap-1.5 w-[min(80vw,22rem)] pb-[env(safe-area-inset-bottom)] ${
+        lifted ? 'bottom-[9.25rem] sm:bottom-[9.5rem]' : 'bottom-[5.5rem] sm:bottom-24'
+      }`}
+    />
   );
 }
 

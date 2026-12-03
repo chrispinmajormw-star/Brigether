@@ -435,6 +435,36 @@ export function useLive(
     syncRef.current();
   }, []);
 
+  /* Present something that is not a screen capture (photos, camera) as the shared screen */
+  const shareCustom = useCallback(async (track: MediaStreamTrack, onEnded?: () => void) => {
+    const r = roomRef.current;
+    if (!r || !admittedRef.current) return false;
+    try {
+      const lk = await import('livekit-client');
+      const local = new lk.LocalVideoTrack(track);
+      await r.localParticipant.publishTrack(local, {
+        source: lk.Track.Source.ScreenShare,
+        name: 'screen_share',
+      });
+      track.addEventListener('ended', () => { if (onEnded) onEnded(); });
+      syncRef.current();
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const unshareCustom = useCallback(async () => {
+    const r = roomRef.current;
+    if (!r) return;
+    try {
+      const lk = await import('livekit-client');
+      const pub = r.localParticipant.getTrackPublication(lk.Track.Source.ScreenShare);
+      if (pub && pub.track) await r.localParticipant.unpublishTrack(pub.track, true);
+    } catch {}
+    syncRef.current();
+  }, []);
+
   const sendChat = useCallback((text: string) => {
     const msgId = Math.random().toString(36).slice(2) + Date.now().toString(36);
     setMessages((prev) => prev.concat([{ id: msgId, from: name ?? 'Me', text, me: true }]));
@@ -483,6 +513,6 @@ export function useLive(
     toggleMic, toggleCam, startShare, stopShare,
     sendChat, sendReaction, setHand,
     admit, deny, admitAll, setAutoAdmit, enableAudio, leave,
-    muteOne, muteAll, removePeer,
+    muteOne, muteAll, removePeer, shareCustom, unshareCustom,
   };
 }
