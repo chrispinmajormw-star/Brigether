@@ -12,8 +12,8 @@ import { PresentMenu } from '@/components/PresentMenu';
 import { useLive } from '@/lib/useLive';
 import type { LivePeer } from '@/lib/useLive';
 import { usePip } from '@/lib/usePip';
-import { startSlides, startRearCamera } from '@/lib/present';
-import type { SlideDeck } from '@/lib/present';
+import { startSlides, startDocument, startRearCamera } from '@/lib/present';
+import type { Deck, DeckState } from '@/lib/present';
 import { sounds } from '@/lib/sounds';
 
 const QUICK = ['👍', '👏', '❤️', '😂', '🎉', '🙏'];
@@ -72,14 +72,14 @@ function LiveInner() {
   const [handUp, setHandUp] = useState(false);
   const [autoAdmit, setAutoAdmit] = useState(false);
   const [hint, setHint] = useState(false);
-  const [source, setSource] = useState<'' | 'screen' | 'photos' | 'camera'>('');
-  const [slideIdx, setSlideIdx] = useState(0);
-  const [slideCount, setSlideCount] = useState(0);
+  const [source, setSource] = useState<'' | 'screen' | 'photos' | 'document' | 'camera'>('');
+  const [deckState, setDeckState] = useState<DeckState | null>(null);
+  const [docName, setDocName] = useState('');
 
   const soundRef = useRef(true);
   const toastTimer = useRef<any>(null);
   const everIn = useRef(false);
-  const deckRef = useRef<SlideDeck | null>(null);
+  const deckRef = useRef<Deck | null>(null);
   const camRef = useRef<MediaStream | null>(null);
   soundRef.current = soundOn;
 
@@ -153,23 +153,26 @@ function LiveInner() {
 
   useEffect(() => { if (isHost && soundRef.current) sounds.join(); }, [isHost]);
 
-  /* When presenting ends, clean up photos, camera and the floating panel. */
+  /* When presenting ends, clean up documents, photos, camera and the floating panel. */
   useEffect(() => {
     if (sharing) return;
     if (deckRef.current) { deckRef.current.stop(); deckRef.current = null; }
     if (camRef.current) { camRef.current.getTracks().forEach((t) => t.stop()); camRef.current = null; }
     setSource('');
+    setDeckState(null);
     pip.close();
   }, [sharing]); // eslint-disable-line
 
-  /* Arrow keys flip photos. */
+  /* Arrow keys: left and right change page, up and down scroll a document. */
   useEffect(() => {
-    if (source !== 'photos') return;
+    if (source !== 'photos' && source !== 'document') return;
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.key === 'ArrowRight') deckRef.current?.next();
       else if (e.key === 'ArrowLeft') deckRef.current?.prev();
+      else if (source === 'document' && e.key === 'ArrowDown') { e.preventDefault(); deckRef.current?.scroll(1); }
+      else if (source === 'document' && e.key === 'ArrowUp') { e.preventDefault(); deckRef.current?.scroll(-1); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -204,15 +207,29 @@ function LiveInner() {
     setSource('screen');
     await live.startShare();
   }
+  async function presentDocument(file: File | null) {
+    setPresentOpen(false);
+    if (!file) return;
+    showToast('Opening your document…');
+    try {
+      const deck = await startDocument(file, (s) => setDeckState(s));
+      const ok = await live.shareCustom(deck.track, () => { stopPresenting(); });
+      if (!ok) { deck.stop(); showToast('Could not start presenting. Try again.'); return; }
+      deckRef.current = deck;
+      setDocName(file.name);
+      setSource('document');
+    } catch (e: any) {
+      showToast(e && e.message ? e.message : 'Could not open that file.');
+    }
+  }
   async function presentPhotos(files: File[]) {
     setPresentOpen(false);
     if (files.length === 0) return;
-    const deck = await startSlides(files, (i) => setSlideIdx(i));
+    const deck = await startSlides(files, (s) => setDeckState(s));
     if (!deck) { showToast('Could not open those pictures. Choose image files.'); return; }
     const ok = await live.shareCustom(deck.track, () => { stopPresenting(); });
     if (!ok) { deck.stop(); showToast('Could not start presenting. Try again.'); return; }
     deckRef.current = deck;
-    setSlideCount(deck.count);
     setSource('photos');
   }
   async function presentCamera() {
@@ -234,6 +251,7 @@ function LiveInner() {
     await live.unshareCustom();
     await live.stopShare();
     setSource('');
+    setDeckState(null);
   }
 
   function muteGuest(p: LivePeer) {
@@ -274,10 +292,25 @@ function LiveInner() {
   const count = peers.length + 1;
   const alone = peers.length === 0;
   const selfShowsVideo = camOn && !!localCam;
+  const shortName = docName.length > 32 ? docName.slice(0, 29) + '…' : docName;
   const sourceLabel =
-    source === 'photos' ? 'photos' : source === 'camera' ? 'your camera' : (SURFACE[surface] ?? 'your screen');
-  const slides = source === 'photos' && slideCount > 0
-    ? { index: slideIdx, count: slideCount, prev: () => deckRef.current?.prev(), next: () => deckRef.current?.next() }
+    source === 'photos' ? 'photos'
+    : source === 'camera' ? 'your camera'
+    : source === 'document' ? shortName
+    : (SURFACE[surface] ?? 'your screen');
+  const slides = deckRef.current && deckState && (source === 'photos' || source === 'document')
+    ? {
+        index: deckState.index,
+        count: deckState.count,
+        unit: (source === 'photos' ? 'Photo' : 'Page') as 'Photo' | 'Page',
+        prev: () => deckRef.current?.prev(),
+        next: () => deckRef.current?.next(),
+        canScroll: deckState.canScroll,
+        scroll: (d: 1 | -1) => deckRef.current?.scroll(d),
+        fit: deckState.fit,
+        toggleFit: () => deckRef.current?.toggleFit(),
+        showFit: source === 'document',
+      }
     : null;
 
   const selfTile = (compact: boolean) => (
@@ -401,7 +434,7 @@ function LiveInner() {
 
       {toast && (
         <div role="status" className="fixed top-20 inset-x-0 flex justify-center z-40 px-4 pointer-events-none">
-          <div className="bg-brand text-ink font-bold px-5 py-2.5 rounded-full shadow-2xl">{toast}</div>
+          <div className="bg-brand text-ink font-bold px-5 py-2.5 rounded-full shadow-2xl text-center max-w-sm">{toast}</div>
         </div>
       )}
 
@@ -500,6 +533,7 @@ function LiveInner() {
         <PresentMenu
           canScreen={canShare}
           onScreen={presentScreen}
+          onDocument={presentDocument}
           onPhotos={presentPhotos}
           onCamera={presentCamera}
           onClose={() => setPresentOpen(false)}

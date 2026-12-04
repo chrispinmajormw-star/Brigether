@@ -5,7 +5,18 @@ import { ChatBubbles } from './LiveChat';
 import type { LivePeer } from '@/lib/useLive';
 import type { ChatMsg } from '@/lib/useCall';
 
-type Slides = { index: number; count: number; prev: () => void; next: () => void };
+type Slides = {
+  index: number;
+  count: number;
+  unit: 'Photo' | 'Page';
+  prev: () => void;
+  next: () => void;
+  canScroll: boolean;
+  scroll: (dir: 1 | -1) => void;
+  fit: 'page' | 'width';
+  toggleFit: () => void;
+  showFit: boolean;
+};
 
 export function HandsBar({ names, className = '' }: { names: string[]; className?: string }) {
   if (names.length === 0) return null;
@@ -33,17 +44,34 @@ function PreviewVideo({ track }: { track: any }) {
 }
 
 function SlideControls({ slides }: { slides: Slides }) {
+  const round = 'w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center disabled:opacity-40';
   return (
-    <div className="flex items-center justify-center gap-3 bg-white/10 rounded-full p-1.5">
-      <button onClick={slides.prev} disabled={slides.index <= 0} aria-label="Previous photo"
-        className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center disabled:opacity-40">
-        <Icon name="chevronLeft" />
-      </button>
-      <span className="text-sm font-semibold tabular-nums min-w-[4.5rem] text-center">{slides.index + 1} / {slides.count}</span>
-      <button onClick={slides.next} disabled={slides.index >= slides.count - 1} aria-label="Next photo"
-        className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center disabled:opacity-40">
-        <Icon name="chevronRight" />
-      </button>
+    <div className="bg-white/10 rounded-3xl p-1.5 space-y-1.5">
+      <div className="flex items-center justify-center gap-3">
+        <button onClick={slides.prev} disabled={slides.index <= 0} aria-label={`Previous ${slides.unit.toLowerCase()}`} className={round}>
+          <Icon name="chevronLeft" />
+        </button>
+        <span className="text-sm font-semibold tabular-nums min-w-[6.5rem] text-center">
+          {slides.unit} {slides.index + 1} / {slides.count}
+        </span>
+        <button onClick={slides.next} disabled={slides.index >= slides.count - 1} aria-label={`Next ${slides.unit.toLowerCase()}`} className={round}>
+          <Icon name="chevronRight" />
+        </button>
+      </div>
+      {slides.showFit && (
+        <div className="flex items-center justify-center gap-2">
+          <button onClick={() => slides.scroll(-1)} disabled={!slides.canScroll} aria-label="Scroll up" className={round}>
+            <Icon name="chevronRight" className="w-5 h-5 -rotate-90" />
+          </button>
+          <button onClick={() => slides.scroll(1)} disabled={!slides.canScroll} aria-label="Scroll down" className={round}>
+            <Icon name="chevronRight" className="w-5 h-5 rotate-90" />
+          </button>
+          <button onClick={slides.toggleFit}
+            className="h-11 px-4 rounded-full bg-white/10 hover:bg-white/20 text-sm font-semibold">
+            {slides.fit === 'width' ? 'Fit whole page' : 'Fit width'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -130,8 +158,9 @@ export function PresenterPanel(p: PresenterPanelProps) {
   return (
     <section className="w-full max-w-3xl space-y-3 text-left" aria-label="Presenting">
       <div className="bg-brand text-ink rounded-3xl p-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="font-bold text-sm inline-flex items-center gap-2">
-          <Icon name="screen" className="w-4 h-4" /> You are presenting {p.sourceLabel}
+        <p className="font-bold text-sm inline-flex items-center gap-2 min-w-0">
+          <Icon name="screen" className="w-4 h-4 shrink-0" />
+          <span className="truncate">You are presenting {p.sourceLabel}</span>
         </p>
         <div className="flex flex-wrap gap-2">
           {p.canFloat && !p.floating && p.onFloat && (
