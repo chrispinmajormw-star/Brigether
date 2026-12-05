@@ -9,6 +9,7 @@ import { ChatOverlay, ChatComposer, ChatHistory } from '@/components/LiveChat';
 import { ShareStage } from '@/components/ShareStage';
 import { PresenterPanel, HandsBar } from '@/components/PresenterPanel';
 import { PresentMenu } from '@/components/PresentMenu';
+import { PresenterStage } from '@/components/PresenterStage';
 import { useLive } from '@/lib/useLive';
 import type { LivePeer } from '@/lib/useLive';
 import { usePip } from '@/lib/usePip';
@@ -75,6 +76,7 @@ function LiveInner() {
   const [source, setSource] = useState<'' | 'screen' | 'photos' | 'document' | 'camera'>('');
   const [deckState, setDeckState] = useState<DeckState | null>(null);
   const [docName, setDocName] = useState('');
+  const [full, setFull] = useState(true);
 
   const soundRef = useRef(true);
   const toastTimer = useRef<any>(null);
@@ -84,6 +86,9 @@ function LiveInner() {
   soundRef.current = soundOn;
 
   const pip = usePip();
+
+  /* Documents, photos and camera open in full view. Screen sharing opens compact. */
+  useEffect(() => { setFull(source !== 'screen'); }, [source]);
 
   function showToast(text: string) {
     setToast(text);
@@ -439,7 +444,29 @@ function LiveInner() {
       )}
 
       <main id="main" className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 pt-4 pb-28 gap-5">
-        {sharing ? (
+        {sharing && !full && (
+          <button onClick={() => setFull(true)}
+            className="fixed bottom-[5.25rem] sm:bottom-[6.75rem] right-3 z-20 bg-brand text-ink text-sm font-bold px-4 py-2.5 rounded-full shadow-2xl inline-flex items-center gap-2">
+            <Icon name="expand" className="w-4 h-4" /> Full view
+          </button>
+        )}
+        {sharing && full ? (
+          <PresenterStage
+            track={localScreen}
+            label={`Presenting ${sourceLabel}`}
+            peers={peers}
+            raised={raised}
+            slides={slides}
+            isHost={isHost}
+            composerOpen={composerOpen}
+            canFloat={pip.supported}
+            floating={!!pip.win}
+            onFloat={floatPanel}
+            onUnfloat={pip.close}
+            onShrink={() => setFull(false)}
+            onStop={stopPresenting}
+          />
+        ) : sharing ? (
           <PresenterPanel
             variant="page"
             sourceLabel={sourceLabel}
@@ -516,7 +543,7 @@ function LiveInner() {
         pip.win.document.body,
       )}
 
-      <ChatOverlay messages={messages} lifted={composerOpen} />
+      <ChatOverlay messages={messages} lifted={composerOpen || (sharing && full && !!slides)} />
       {composerOpen && <ChatComposer onSend={live.sendChat} onShowAll={() => setHistoryOpen(true)} />}
       {historyOpen && <ChatHistory messages={messages} onClose={() => setHistoryOpen(false)} />}
 
