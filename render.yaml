@@ -7,7 +7,7 @@ services:
     branch: master
     buildCommand: >-
       npm install -g pnpm@9 &&
-      pnpm install --no-frozen-lockfile &&
+      NODE_ENV=development pnpm install --no-frozen-lockfile &&
       pnpm --filter @brigether/api build &&
       pnpm --filter @brigether/api exec prisma migrate deploy
     startCommand: pnpm --filter @brigether/api start
