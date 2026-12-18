@@ -24,7 +24,10 @@ jobs:
         env:
           # Custom domain serves from the root, so no base path.
           BASE_PATH: ""
-          NEXT_PUBLIC_DEMO: "true"
+          # Stays in demo mode until you set repo variable DEMO_MODE=false
+          # (Settings > Secrets and variables > Actions > Variables).
+          NEXT_PUBLIC_DEMO: ${{ vars.DEMO_MODE || 'true' }}
+          NEXT_PUBLIC_API_URL: ${{ vars.API_URL }}
           NEXT_PUBLIC_METERED_APP: ${{ vars.METERED_APP }}
           NEXT_PUBLIC_METERED_KEY: ${{ vars.METERED_KEY }}
           NEXT_PUBLIC_TOKEN_URL: ${{ vars.TOKEN_URL }}

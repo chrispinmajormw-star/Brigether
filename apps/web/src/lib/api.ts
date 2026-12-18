@@ -3,17 +3,34 @@ import { TOKEN_BASE } from './liveConfig';
 const DEMO = process.env.NEXT_PUBLIC_DEMO === 'true';
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
+const TOKEN_KEY = 'brigether_token';
+function getToken(): string | null {
+  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
+}
+function setToken(t: string | null) {
+  try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch {}
+}
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getToken();
   const res = await fetch(`${API}${path}`, {
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
     ...init,
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init?.headers ?? {}),
+    },
   });
+  if (path === '/auth/logout') setToken(null);
   if (!res.ok) {
+    if (res.status === 401) setToken(null);
     const body = await res.json().catch(() => ({}));
     throw new Error(body.message ?? `Request failed (${res.status})`);
   }
-  return res.json();
+  const data = await res.json();
+  if (data && typeof data.token === 'string') setToken(data.token);
+  return data;
 }
 
 const realApi = {
