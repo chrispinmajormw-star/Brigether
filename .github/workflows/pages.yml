@@ -15,14 +15,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: npm install -g pnpm@9
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: npm install -g pnpm@9
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm --filter @brigether/web build
         env:
-          BASE_PATH: /Brigether
+          # Custom domain serves from the root, so no base path.
+          BASE_PATH: ""
           NEXT_PUBLIC_DEMO: "true"
           NEXT_PUBLIC_METERED_APP: ${{ vars.METERED_APP }}
           NEXT_PUBLIC_METERED_KEY: ${{ vars.METERED_KEY }}
