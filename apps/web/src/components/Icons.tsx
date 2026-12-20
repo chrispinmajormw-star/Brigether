@@ -54,15 +54,17 @@ export function Icon({ name, className = 'w-5 h-5' }: { name: string; className?
   return <Cmp className={className} strokeWidth={2} aria-hidden="true" />;
 }
 
-/* A circle with a gap: people gathering, with a bridge across the opening */
+/* Brigether logo: an open ring of people around a camera. `light` is for dark backgrounds. */
 export function Logo({ size = 'w-9 h-9', text = false, light = false }: { size?: string; text?: boolean; light?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <svg viewBox="0 0 40 40" className={size} role="img" aria-label="Brigether">
-        <rect width="40" height="40" rx="12" fill={light ? '#FAF6EF' : '#17130F'} />
-        <circle cx="20" cy="20" r="5" fill="#F4631E" />
-        <circle cx="20" cy="20" r="11" fill="none" stroke={light ? '#17130F' : '#FAF6EF'} strokeWidth="2.5"
-          strokeDasharray="44 25" strokeLinecap="round" />
+      <svg viewBox="0 0 256 256" className={size} role="img" aria-label="Brigether">
+        <rect width="256" height="256" rx="58" fill={light ? '#FAF6EF' : '#17130F'} />
+        <path d="M195.86 163.32 A76.5 76.5 0 1 1 84.12 65.33" fill="none"
+          stroke={light ? '#17130F' : '#FFFFFF'} strokeWidth="20" strokeLinecap="round" />
+        <circle cx="128" cy="128" r="39" fill="#F4631E" />
+        <rect x="117" y="116" width="30" height="24" rx="3" fill="#17130F" />
+        <polygon points="109,117 116,121 116,135 109,139" fill="#17130F" />
       </svg>
       {text && <span className={`font-extrabold text-xl tracking-tight ${light ? 'text-white' : 'text-ink'}`}>Brigether</span>}
     </span>

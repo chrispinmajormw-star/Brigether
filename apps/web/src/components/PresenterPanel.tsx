@@ -155,8 +155,13 @@ export function PresenterPanel(p: PresenterPanelProps) {
     );
   }
 
+  /* Page view, Google Meet style: what you are sharing is big, people sit in a strip beside it. */
+  const watching = p.peers.length === 0
+    ? 'No one else is here yet.'
+    : `${p.peers.length} ${p.peers.length === 1 ? 'person is' : 'people are'} watching`;
+
   return (
-    <section className="w-full max-w-3xl space-y-3 text-left" aria-label="Presenting">
+    <section className="w-full max-w-7xl flex flex-col gap-3 text-left" aria-label="Presenting">
       <div className="bg-brand text-ink rounded-3xl p-3 flex flex-wrap items-center justify-between gap-2">
         <p className="font-bold text-sm inline-flex items-center gap-2 min-w-0">
           <Icon name="screen" className="w-4 h-4 shrink-0" />
@@ -175,23 +180,24 @@ export function PresenterPanel(p: PresenterPanelProps) {
         </div>
       </div>
 
-      <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] sm:grid-cols-[14rem_minmax(0,1fr)] gap-3 items-start">
-        <div className="relative aspect-video bg-black rounded-2xl overflow-hidden ring-1 ring-white/10">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_15rem]">
+        <div className="relative bg-black rounded-[1.75rem] overflow-hidden ring-1 ring-white/10 aspect-video lg:aspect-auto lg:h-[calc(100dvh-19rem)] lg:min-h-[18rem]">
           {p.previewTrack && <PreviewVideo track={p.previewTrack} />}
-          <span className="absolute left-1.5 bottom-1.5 text-[10px] bg-black/60 rounded-full px-2 py-0.5">What they see</span>
+          <span className="absolute left-3 bottom-3 text-xs font-semibold bg-black/65 rounded-full px-3 py-1">What they see</span>
         </div>
-        <div className="space-y-2 min-w-0">
-          <p className="text-xs text-white/60">
-            {p.peers.length === 0 ? 'No one else is here yet.' : `${p.peers.length} ${p.peers.length === 1 ? 'person is' : 'people are'} watching`}
-          </p>
-          <HandsBar names={p.raised} />
-          {p.raised.length === 0 && p.peers.length > 0 && <p className="text-xs text-white/40">No raised hands.</p>}
-        </div>
+
+        <aside aria-label="People" className="flex flex-col gap-2 min-h-0 lg:h-[calc(100dvh-19rem)] lg:min-h-[18rem]">
+          <p className="text-xs text-white/60 shrink-0">{watching}</p>
+          <HandsBar names={p.raised} className="shrink-0" />
+          {p.tiles ? (
+            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-1 gap-2 content-start overflow-y-auto min-h-0 pr-0.5">
+              {p.tiles}
+            </div>
+          ) : null}
+        </aside>
       </div>
 
       {p.slides && <SlideControls slides={p.slides} />}
-
-      {p.tiles ? <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{p.tiles}</div> : null}
 
       <p className="text-xs text-white/50">
         {p.canFloat
