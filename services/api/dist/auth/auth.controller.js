@@ -18,10 +18,15 @@ const auth_service_1 = require("./auth.service");
 const dto_1 = require("./dto");
 const jwt_guard_1 = require("../auth/jwt.guard");
 const COOKIE = 'brigether_token';
+const isProd = process.env.NODE_ENV === 'production';
+// In production the web app (brigether.cc.cd) and the API (Render) are on
+// different sites, so the cookie must be SameSite=None + Secure to be sent.
+// The token is also returned in the body so the web app can send it as a
+// Bearer header — that works even in browsers that block third-party cookies.
 const cookieOpts = {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
     maxAge: 1000 * 60 * 60 * 24 * 7,
     path: '/',
 };
@@ -32,15 +37,16 @@ let AuthController = class AuthController {
     async signup(dto, res) {
         const { token, user } = await this.auth.signup(dto);
         res.cookie(COOKIE, token, cookieOpts);
-        return { user };
+        return { token, user };
     }
     async login(dto, res) {
         const { token, user } = await this.auth.login(dto);
         res.cookie(COOKIE, token, cookieOpts);
-        return { user };
+        return { token, user };
     }
     logout(res) {
-        res.clearCookie(COOKIE, { path: '/' });
+        const { maxAge, ...clearOpts } = cookieOpts;
+        res.clearCookie(COOKIE, clearOpts);
         return { ok: true };
     }
     me(req) {

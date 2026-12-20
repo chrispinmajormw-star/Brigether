@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
 import { CreateMeetingDto } from './dto';
+import { NotificationsService } from './notifications.service';
 
 function generateCode(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -9,14 +10,22 @@ function generateCode(): string {
   return out;
 }
 
+function normalizeEmails(list?: string[]): string[] {
+  if (!list) return [];
+  return Array.from(new Set(list.map((e) => e.trim().toLowerCase()).filter(Boolean)));
+}
+
 @Injectable()
 export class MeetingsService {
-  constructor(private prisma: PrismaService) {}
+  private readonly log = new Logger(MeetingsService.name);
+
+  constructor(private prisma: PrismaService, private notifications: NotificationsService) {}
 
   async create(hostId: string, dto: CreateMeetingDto) {
     let code = generateCode();
     while (await this.prisma.meeting.findUnique({ where: { code } })) code = generateCode();
-    return this.prisma.meeting.create({
+    const invitees = normalizeEmails(dto.invitees);
+    const meeting = await this.prisma.meeting.create({
       data: {
         hostId,
         code,
@@ -27,8 +36,17 @@ export class MeetingsService {
         recordingEnabled: dto.recordingEnabled ?? false,
         lowBandwidthDefault: dto.lowBandwidthDefault ?? false,
         status: dto.scheduledStart ? 'scheduled' : 'live',
+        invites: invitees.length ? { create: invitees.map((email) => ({ email })) } : undefined,
       },
+      include: { invites: { select: { email: true } } },
     });
+    if (invitees.length) {
+      // Send in the background so the host isn't kept waiting.
+      void this.notifications
+        .sendInvites(meeting.id)
+        .catch((err) => this.log.error(`Invite emails failed for ${meeting.code}: ${err.message}`));
+    }
+    return meeting;
   }
 
   async byCode(code: string) {
@@ -42,6 +60,7 @@ export class MeetingsService {
       where: { hostId },
       orderBy: { createdAt: 'desc' },
       take: 50,
+      include: { invites: { select: { email: true } } },
     });
   }
 

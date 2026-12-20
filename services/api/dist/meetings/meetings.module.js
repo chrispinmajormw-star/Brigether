@@ -12,6 +12,7 @@ const auth_module_1 = require("../auth/auth.module");
 const meetings_controller_1 = require("./meetings.controller");
 const meetings_service_1 = require("./meetings.service");
 const livekit_service_1 = require("./livekit.service");
+const notifications_service_1 = require("./notifications.service");
 let MeetingsModule = class MeetingsModule {
 };
 exports.MeetingsModule = MeetingsModule;
@@ -19,7 +20,7 @@ exports.MeetingsModule = MeetingsModule = __decorate([
     (0, common_1.Module)({
         imports: [auth_module_1.AuthModule],
         controllers: [meetings_controller_1.MeetingsController],
-        providers: [meetings_service_1.MeetingsService, livekit_service_1.LivekitService],
+        providers: [meetings_service_1.MeetingsService, livekit_service_1.LivekitService, notifications_service_1.NotificationsService],
         exports: [meetings_service_1.MeetingsService],
     })
 ], MeetingsModule);

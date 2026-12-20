@@ -40,7 +40,7 @@ const realApi = {
     req<{ user: any }>('/auth/login', { method: 'POST', body: JSON.stringify(b) }),
   logout: () => req<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
   me: () => req<{ id: string; email: string; displayName: string }>('/auth/me'),
-  createMeeting: (b: { title: string; scheduledStart?: string; scheduledEnd?: string }) =>
+  createMeeting: (b: { title: string; scheduledStart?: string; scheduledEnd?: string; timezone?: string; invitees?: string[] }) =>
     req<any>('/meetings', { method: 'POST', body: JSON.stringify(b) }),
   myMeetings: () => req<any[]>('/meetings/mine'),
   getMeeting: (code: string) => req<any>(`/meetings/${code}`),

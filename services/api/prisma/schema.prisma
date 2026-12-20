@@ -54,8 +54,20 @@ model Meeting {
   status             String   @default("scheduled")
   recordingEnabled   Boolean  @default(false)
   lowBandwidthDefault Boolean @default(false)
+  reminderSentAt     DateTime?
   createdAt          DateTime @default(now())
   host               User?    @relation("MeetingHost", fields: [hostId], references: [id])
+  invites            MeetingInvite[]
   workspace          Workspace? @relation(fields: [workspaceId], references: [id])
   @@index([workspaceId, scheduledStart])
+}
+
+model MeetingInvite {
+  id           String    @id @default(uuid())
+  meetingId    String
+  email        String
+  inviteSentAt DateTime?
+  createdAt    DateTime  @default(now())
+  meeting      Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  @@unique([meetingId, email])
 }

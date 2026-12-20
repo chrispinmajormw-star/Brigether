@@ -11,9 +11,20 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.HealthController = void 0;
 const common_1 = require("@nestjs/common");
+const prisma_service_1 = require("./prisma.service");
 let HealthController = class HealthController {
-    check() {
-        return { status: 'ok', time: new Date().toISOString() };
+    constructor(prisma) {
+        this.prisma = prisma;
+    }
+    async check() {
+        let database = 'ok';
+        try {
+            await this.prisma.$queryRaw `SELECT 1`;
+        }
+        catch {
+            database = 'unreachable';
+        }
+        return { status: 'ok', database, time: new Date().toISOString() };
     }
 };
 exports.HealthController = HealthController;
@@ -21,8 +32,9 @@ __decorate([
     (0, common_1.Get)(),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
-    __metadata("design:returntype", void 0)
+    __metadata("design:returntype", Promise)
 ], HealthController.prototype, "check", null);
 exports.HealthController = HealthController = __decorate([
-    (0, common_1.Controller)('health')
+    (0, common_1.Controller)('health'),
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
 ], HealthController);

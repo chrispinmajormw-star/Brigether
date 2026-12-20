@@ -1,4 +1,6 @@
-import { IsOptional, IsString, IsBoolean, IsISO8601, MaxLength, MinLength } from 'class-validator';
+import {
+  ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsISO8601, IsOptional, IsString, MaxLength, MinLength,
+} from 'class-validator';
 
 export class CreateMeetingDto {
   @IsString()
@@ -25,6 +27,12 @@ export class CreateMeetingDto {
   @IsOptional()
   @IsBoolean()
   lowBandwidthDefault?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsEmail({}, { each: true })
+  invitees?: string[];
 }
 
 export class JoinDto {

@@ -45,6 +45,13 @@ __decorate([
     (0, class_validator_1.IsBoolean)(),
     __metadata("design:type", Boolean)
 ], CreateMeetingDto.prototype, "lowBandwidthDefault", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsArray)(),
+    (0, class_validator_1.ArrayMaxSize)(50),
+    (0, class_validator_1.IsEmail)({}, { each: true }),
+    __metadata("design:type", Array)
+], CreateMeetingDto.prototype, "invitees", void 0);
 class JoinDto {
 }
 exports.JoinDto = JoinDto;

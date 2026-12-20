@@ -19,11 +19,17 @@ services:
         value: production
       - key: WEB_ORIGIN
         value: https://brigether.cc.cd,https://www.brigether.cc.cd,http://localhost:3000
+      - key: WEB_URL
+        value: https://brigether.cc.cd
       - key: JWT_SECRET
         generateValue: true
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
         sync: false
       - key: LIVEKIT_URL
         sync: false
