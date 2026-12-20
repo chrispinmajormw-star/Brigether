@@ -25,6 +25,14 @@ export class MeetingsController {
     return this.meetingsService.byCode(code);
   }
 
+  /** Gives the host key to the meeting's owner only, so they join the live room as host. */
+  @UseGuards(JwtGuard)
+  @Get(':code/host-key')
+  async hostKey(@Req() req: any, @Param('code') code: string) {
+    const meeting = await this.meetingsService.assertHost(code, req.user.id);
+    return { hostKey: this.livekitService.hostKey(meeting.code) };
+  }
+
   @Post(':code/token')
   async token(@Param('code') code: string, @Body() body: JoinDto) {
     const meeting = await this.meetingsService.byCode(code);

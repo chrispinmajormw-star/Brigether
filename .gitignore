@@ -18,3 +18,7 @@ Thumbs.db
 # Misc
 coverage/
 /dist/
+
+*.bak
+*.bak2
+brigether_review.txt

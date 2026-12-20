@@ -55,6 +55,13 @@ export class MeetingsService {
     return m;
   }
 
+  /** Returns the meeting if this user is its host, otherwise 403. */
+  async assertHost(code: string, userId: string) {
+    const m = await this.byCode(code);
+    if (!m.hostId || m.hostId !== userId) throw new ForbiddenException('Only the host can do this');
+    return m;
+  }
+
   async listForHost(hostId: string) {
     return this.prisma.meeting.findMany({
       where: { hostId },
