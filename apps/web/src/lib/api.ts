@@ -1,4 +1,4 @@
-import { TOKEN_BASE } from './liveConfig';
+import { TOKEN_BASE, hostKeyFor } from './liveConfig';
 
 const DEMO = process.env.NEXT_PUBLIC_DEMO === 'true';
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -49,6 +49,7 @@ const realApi = {
       method: 'POST',
       body: JSON.stringify({ code, displayName }),
     }),
+  hostKey: (code: string) => req<{ hostKey: string }>(`/meetings/${code}/host-key`),
 };
 
 // ---- Demo mode: everything lives in this browser's localStorage ----
@@ -123,6 +124,9 @@ const demoApi: typeof realApi = {
   },
   async getToken(code) {
     return { token: 'demo-token', url: 'demo://no-media-server', room: code.toUpperCase() };
+  },
+  async hostKey(code) {
+    return { hostKey: hostKeyFor(code.toUpperCase()) };
   },
 };
 

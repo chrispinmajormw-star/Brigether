@@ -20,6 +20,10 @@ function LobbyInner() {
   const [micLevel, setMicLevel] = useState(0);
   const [lowBandwidth, setLowBandwidth] = useState(false);
   const [isHost, setIsHost] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [serverHostKey, setServerHostKey] = useState('');
+  const [joining, setJoining] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -27,18 +31,38 @@ function LobbyInner() {
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!code) { setError('No meeting code in the link.'); return; }
-    api.getMeeting(code)
-      .then(async (m) => {
+    if (!code) { setError('No meeting code in the link.'); setAuthChecked(true); return; }
+    let cancelled = false;
+    (async () => {
+      let m: any = null;
+      try {
+        m = await api.getMeeting(code);
+        if (cancelled) return;
         setMeeting(m);
         setLowBandwidth(!!m.lowBandwidthDefault || getSettings().lowData);
-        try {
-          const u = await api.me();
-          setIsHost(!!m.hostId && m.hostId === u.id);
-          setDisplayName((d) => d || u.displayName);
-        } catch {}
-      })
-      .catch((e) => setError(e.message));
+      } catch (e: any) {
+        if (!cancelled) setError(e.message);
+      }
+      try {
+        const u = await api.me();
+        if (cancelled) return;
+        setSignedIn(true);
+        setDisplayName(u.displayName || u.email.split('@')[0]);
+        const owner = !!m && !!m.hostId && m.hostId === u.id;
+        setIsHost(owner);
+        if (owner) {
+          try {
+            const { hostKey } = await api.hostKey(code);
+            if (!cancelled) setServerHostKey(hostKey);
+          } catch {}
+        }
+      } catch {
+        /* Not signed in: a guest. They type a display name below. */
+      } finally {
+        if (!cancelled) setAuthChecked(true);
+      }
+    })();
+    return () => { cancelled = true; };
   }, [code]);
 
   async function startMedia(video: boolean) {
@@ -86,15 +110,17 @@ function LobbyInner() {
   }, []);
 
   async function joinNow() {
-    if (!displayName.trim()) { setError('Please enter your name to join.'); return; }
+    const name = displayName.trim();
+    if (!name) { setError('Please enter your name to join.'); return; }
+    setJoining(true);
     try {
-      const tk = await api.getToken(code, displayName.trim());
-      const hostKey = hostKeyFor(code);
+      const tk = await api.getToken(code, name);
+      const hostKey = serverHostKey || hostKeyFor(code);
       sessionStorage.setItem(
         `brigether:join:${code}`,
         JSON.stringify({
           ...tk,
-          displayName: displayName.trim(),
+          displayName: name,
           lowBandwidth,
           isHost: isHost || !!hostKey,
           hostKey,
@@ -104,7 +130,10 @@ function LobbyInner() {
       );
       stopMedia();
       router.push(liveEnabled ? `/meeting/live?code=${code}` : `/meeting/room?code=${code}`);
-    } catch (e: any) { setError(e.message); }
+    } catch (e: any) {
+      setError(e.message);
+      setJoining(false);
+    }
   }
 
   return (
@@ -145,15 +174,27 @@ function LobbyInner() {
 
       <div className="mt-8 max-w-md mx-auto space-y-4">
         {error && <p role="alert" className="text-danger text-sm bg-danger/10 rounded-2xl px-4 py-2.5 text-center">{error}</p>}
-        <input className="input text-center" value={displayName} onChange={(e) => setDisplayName(e.target.value)}
-          maxLength={60} placeholder="Your name" aria-label="Your name" />
+
+        {!authChecked ? (
+          <p className="text-center text-sm text-ink/50">Checking your account...</p>
+        ) : signedIn ? (
+          <p className="text-center text-sm">
+            Joining as <span className="font-bold">{displayName}</span>
+            {isHost && <span className="ml-2 bg-brand text-ink text-[11px] font-bold px-2 py-0.5 rounded-full align-middle">Host</span>}
+          </p>
+        ) : (
+          <input className="input text-center" value={displayName} onChange={(e) => setDisplayName(e.target.value)}
+            maxLength={60} placeholder="Your name" aria-label="Your name" autoFocus />
+        )}
 
         <label className="flex items-center justify-center gap-3 text-sm cursor-pointer">
           <input type="checkbox" className="w-4 h-4 accent-orange-600" checked={lowBandwidth} onChange={(e) => setLowBandwidth(e.target.checked)} />
           <span><span className="font-semibold">Low-data mode</span> <span className="text-ink/50">· audio only</span></span>
         </label>
 
-        <button className="btn-accent w-full text-base py-4" onClick={joinNow}>Join now</button>
+        <button className="btn-accent w-full text-base py-4" onClick={joinNow} disabled={!authChecked || joining}>
+          {joining ? 'Joining...' : isHost ? 'Start meeting' : 'Join now'}
+        </button>
       </div>
     </Centered>
   );
