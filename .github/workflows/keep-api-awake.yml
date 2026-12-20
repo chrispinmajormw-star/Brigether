@@ -1,0 +1,20 @@
+name: Keep API awake
+# Pings the Render API so the free instance doesn't sleep.
+# Runs every 10 min from 04:00 to 20:59 UTC = 06:00-22:59 Malawi time
+# (~530 instance-hours/month, inside Render's 750 free hours).
+# Change the hours below if you need a different window.
+on:
+  schedule:
+    - cron: "*/10 4-20 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /health
+        run: |
+          curl -fsS --max-time 90 --retry 2 --retry-delay 5 \
+            https://brigether-api.onrender.com/health && echo
