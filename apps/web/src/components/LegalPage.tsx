@@ -15,8 +15,6 @@ export function LegalPage({ title, updated, children }: { title: string; updated
         <Link href="/privacy" className="underline">Privacy Policy</Link>
         <span className="mx-2">·</span>
         <Link href="/terms" className="underline">Terms of Use</Link>
-        <span className="mx-2">·</span>
-        <Link href="/" className="underline">Home</Link>
       </p>
     </Centered>
   );

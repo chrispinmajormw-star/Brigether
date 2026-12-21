@@ -1,5 +1,10 @@
+'use client';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Logo } from './Icons';
+import { usePathname } from 'next/navigation';
+import { Icon, Logo } from './Icons';
+import { hasStoredSession } from '@/lib/session';
+import { useBack } from '@/lib/nav';
 
 const rings = [
   { s: 380, d: 46, dot: 'bg-brand' },
@@ -24,14 +29,48 @@ export function Backdrop({ dark = false }: { dark?: boolean }) {
   );
 }
 
+/* Top bar for pages outside the main app (sign in, lobby, privacy...): back, logo, and Dashboard or Sign in. */
+function TopBar() {
+  const pathname = usePathname() ?? '';
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => { setSignedIn(hasStoredSession()); }, []);
+  const home = signedIn ? '/dashboard' : '/';
+  const back = useBack(home);
+  const onAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup');
+
+  return (
+    <header className="relative z-20 px-3 pt-3 sm:pt-4">
+      <nav className="max-w-3xl mx-auto bg-white/90 backdrop-blur border border-ink/10 shadow-lg shadow-ink/5 rounded-full p-1.5 flex items-center gap-1">
+        <button onClick={back} aria-label="Go back" title="Back"
+          className="w-10 h-10 rounded-full grid place-items-center hover:bg-sand transition shrink-0">
+          <Icon name="back" className="w-5 h-5" />
+        </button>
+        <Link href={home} aria-label={signedIn ? 'Go to your dashboard' : 'Brigether home'} className="shrink-0">
+          <Logo text size="w-8 h-8" />
+        </Link>
+        <span className="flex-1" />
+        {signedIn ? (
+          <Link href="/dashboard" className="px-4 py-2.5 rounded-full text-sm font-semibold bg-ink text-white hover:bg-ink/85 inline-flex items-center gap-1.5">
+            <Icon name="home" className="w-4 h-4" /> Dashboard
+          </Link>
+        ) : !onAuthPage ? (
+          <Link href="/login" className="px-4 py-2.5 rounded-full text-sm font-semibold text-ink/70 hover:bg-sand">Sign in</Link>
+        ) : null}
+      </nav>
+    </header>
+  );
+}
+
 export function Centered({ children, width = 'max-w-md' }: { children: React.ReactNode; width?: string }) {
   return (
-    <div className="relative min-h-[100dvh] grid place-items-center px-4 py-8">
+    <div className="relative min-h-[100dvh] flex flex-col">
       <Backdrop />
-      <main id="main" className={`relative z-10 w-full ${width}`}>
-        <Link href="/" className="flex justify-center mb-8" aria-label="Back to home"><Logo text size="w-10 h-10" /></Link>
-        {children}
-      </main>
+      <TopBar />
+      <div className="relative flex-1 grid place-items-center px-4 py-8">
+        <main id="main" className={`relative z-10 w-full ${width}`}>
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

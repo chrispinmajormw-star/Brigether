@@ -4,7 +4,7 @@ import {
   MessageSquare, X, Check, MonitorUp, Users, Bell, BellOff, Hand, Smile,
   DoorOpen, Clock, Ban, TriangleAlert, Plug, Settings, User, Trash2, Volume2,
   ZoomIn, ZoomOut, Maximize2, Minimize2, PictureInPicture2, ChevronLeft, ChevronRight,
-  Image as ImageIcon, Camera,
+  Image as ImageIcon, Camera, House, Plus, ArrowLeft, LogIn, FileText, ChevronDown,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -46,6 +46,12 @@ const icons: Record<string, LucideIcon> = {
   chevronRight: ChevronRight,
   image: ImageIcon,
   camera: Camera,
+  home: House,
+  plus: Plus,
+  back: ArrowLeft,
+  join: LogIn,
+  file: FileText,
+  chevronDown: ChevronDown,
 };
 
 export function Icon({ name, className = 'w-5 h-5' }: { name: string; className?: string }) {

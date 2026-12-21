@@ -1,55 +1,124 @@
 'use client';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Icon, Logo } from './Icons';
 import { Backdrop } from './Centered';
 import { api } from '@/lib/api';
+import { useBack } from '@/lib/nav';
 
-export function AppShell({ children, name }: { children: React.ReactNode; name?: string }) {
-  const pathname = usePathname() ?? '';
+const TABS = [
+  { href: '/dashboard', label: 'Home', icon: 'home' },
+  { href: '/create', label: 'Create', icon: 'plus' },
+  { href: '/join', label: 'Join', icon: 'join' },
+  { href: '/settings', label: 'Settings', icon: 'settings' },
+];
+
+function AccountMenu({ name }: { name: string }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
 
-  async function logout() {
-    await api.logout();
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, [open]);
+
+  async function signOut() {
+    setOpen(false);
+    await api.logout().catch(() => {});
     router.push('/login');
   }
 
-  const link = (href: string, label: string) => (
-    <Link href={href}
-      className={`px-2.5 sm:px-4 py-2.5 rounded-full text-sm font-semibold transition ${pathname.startsWith(href) ? 'bg-ink text-white' : 'text-ink/70 hover:bg-sand'}`}>
-      {label}
-    </Link>
+  const item = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm font-semibold hover:bg-sand text-left';
+
+  return (
+    <div className="relative" ref={ref}>
+      <button onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Account menu"
+        className="flex items-center gap-1 rounded-full pl-1 pr-2 py-1 hover:bg-sand transition">
+        <span className="w-8 h-8 rounded-full bg-brand text-ink font-bold grid place-items-center">{name.charAt(0).toUpperCase()}</span>
+        <Icon name="chevronDown" className="w-4 h-4 text-ink/50" />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 mt-2 w-60 bg-white border border-ink/10 rounded-3xl shadow-2xl shadow-ink/10 p-2 z-50 text-left">
+          <p className="px-3 pt-2 pb-3 text-sm">
+            <span className="block text-xs text-ink/50">Signed in as</span>
+            <span className="font-bold truncate block">{name}</span>
+          </p>
+          <Link role="menuitem" href="/settings" onClick={() => setOpen(false)} className={item}><Icon name="settings" className="w-4 h-4" /> Settings</Link>
+          <Link role="menuitem" href="/privacy" onClick={() => setOpen(false)} className={item}><Icon name="lock" className="w-4 h-4" /> Privacy Policy</Link>
+          <Link role="menuitem" href="/terms" onClick={() => setOpen(false)} className={item}><Icon name="file" className="w-4 h-4" /> Terms of Use</Link>
+          <div className="h-px bg-ink/10 my-1.5" />
+          <button role="menuitem" onClick={signOut} className={`${item} text-danger`}><Icon name="logout" className="w-4 h-4" /> Sign out</button>
+        </div>
+      )}
+    </div>
   );
+}
+
+export function AppShell({ children, name }: { children: React.ReactNode; name?: string }) {
+  const pathname = usePathname() ?? '';
+  const back = useBack('/dashboard');
+  const onHome = pathname === '/dashboard' || pathname === '/dashboard/';
+  const active = (href: string) => pathname.startsWith(href);
 
   return (
     <div className="relative min-h-[100dvh]">
       <Backdrop />
-      <header className="relative z-20 flex justify-center pt-4 sm:pt-5 px-3">
-        <nav aria-label="Main" className="max-w-full bg-white/90 backdrop-blur border border-ink/10 shadow-lg shadow-ink/5 rounded-full pl-2.5 pr-1.5 py-1.5 flex items-center gap-0.5 sm:gap-1">
-          <Link href="/dashboard" aria-label="Brigether home" className="mr-1 sm:mr-2"><Logo size="w-8 h-8" /></Link>
-          {link('/dashboard', 'Home')}
-          {link('/create', 'Create')}
-          {link('/join', 'Join')}
-          {name && (
-            <>
-              <Link href="/settings" aria-label="Settings" title="Settings"
-                className={`px-2.5 sm:px-3 py-2.5 rounded-full transition ${pathname.startsWith('/settings') ? 'bg-ink text-white' : 'text-ink/70 hover:bg-sand'}`}>
-                <Icon name="settings" className="w-4 h-4" />
-              </Link>
-              <span className="hidden sm:block w-px h-6 bg-ink/10 mx-2" />
-              <span className="hidden sm:grid w-8 h-8 rounded-full bg-brand text-ink font-bold place-items-center" title={name}>
-                {name.charAt(0).toUpperCase()}
-              </span>
-              <button onClick={logout} aria-label="Sign out"
-                className="px-2.5 sm:px-3 py-2.5 rounded-full text-sm font-semibold text-ink/60 hover:text-ink">
-                <span className="hidden sm:inline">Sign out</span>
-                <Icon name="logout" className="w-4 h-4 sm:hidden" />
-              </button>
-            </>
+
+      <header className="sticky top-0 z-30 px-3 pt-3 sm:pt-4">
+        <nav aria-label="Main"
+          className="max-w-3xl mx-auto bg-white/90 backdrop-blur border border-ink/10 shadow-lg shadow-ink/5 rounded-full pl-1.5 pr-1.5 py-1.5 flex items-center gap-1">
+          {!onHome && (
+            <button onClick={back} aria-label="Go back" title="Back"
+              className="w-10 h-10 rounded-full grid place-items-center hover:bg-sand transition shrink-0">
+              <Icon name="back" className="w-5 h-5" />
+            </button>
           )}
+          <Link href="/dashboard" aria-label="Brigether home" className={`shrink-0 ${onHome ? 'pl-1.5' : ''}`}>
+            <Logo size="w-8 h-8" text />
+          </Link>
+
+          <span className="flex-1" />
+
+          {/* Tabs in the top bar on larger screens */}
+          <div className="hidden sm:flex items-center gap-1">
+            {TABS.slice(0, 3).map((t) => (
+              <Link key={t.href} href={t.href}
+                className={`px-4 py-2.5 rounded-full text-sm font-semibold transition ${active(t.href) ? 'bg-ink text-white' : 'text-ink/70 hover:bg-sand'}`}>
+                {t.label}
+              </Link>
+            ))}
+          </div>
+
+          {name && <AccountMenu name={name} />}
         </nav>
       </header>
-      <main id="main" className="relative z-10 max-w-2xl mx-auto px-4 pt-10 sm:pt-14 pb-16 text-center">{children}</main>
+
+      <main id="main" className="relative z-10 max-w-2xl mx-auto px-4 pt-8 sm:pt-12 pb-28 sm:pb-16 text-center">{children}</main>
+
+      {/* Bottom tab bar on phones */}
+      <nav aria-label="Sections"
+        className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-ink/10 pb-[env(safe-area-inset-bottom)]">
+        <div className="grid grid-cols-4">
+          {TABS.map((t) => {
+            const on = active(t.href);
+            return (
+              <Link key={t.href} href={t.href} aria-current={on ? 'page' : undefined}
+                className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold transition ${on ? 'text-ink' : 'text-ink/50'}`}>
+                <span className={`w-12 h-7 rounded-full grid place-items-center ${on ? 'bg-brand/20' : ''}`}>
+                  <Icon name={t.icon} className="w-5 h-5" />
+                </span>
+                {t.label}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }
