@@ -34,15 +34,3 @@ export class CreateMeetingDto {
   @IsEmail({}, { each: true })
   invitees?: string[];
 }
-
-export class JoinDto {
-  @IsString()
-  @MinLength(4)
-  @MaxLength(12)
-  code!: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(60)
-  displayName?: string;
-}

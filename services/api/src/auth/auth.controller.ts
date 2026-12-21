@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Post, Res, UseGuards, Req } from '@nestjs/common';
 import { Response } from 'express';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { SignupDto, LoginDto } from './dto';
 import { JwtGuard } from '../auth/jwt.guard';
@@ -11,6 +12,8 @@ import { AUTH_COOKIE, authCookieOptions, clearCookieOptions } from './cookie';
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  // 5 new accounts per 15 minutes per IP
+  @Throttle({ default: { limit: 5, ttl: 15 * 60_000 } })
   @Post('signup')
   async signup(@Body() dto: SignupDto, @Res({ passthrough: true }) res: Response) {
     const { token, user } = await this.auth.signup(dto);
@@ -18,6 +21,8 @@ export class AuthController {
     return { token, user };
   }
 
+  // 10 sign-in attempts per 5 minutes per IP (stops password guessing)
+  @Throttle({ default: { limit: 10, ttl: 5 * 60_000 } })
   @Post('login')
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const { token, user } = await this.auth.login(dto);
