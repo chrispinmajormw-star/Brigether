@@ -115,7 +115,7 @@ export default function SettingsPage() {
       <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Settings</h1>
       <p className="text-ink/60 mt-2 mb-8">Your profile and how your meetings start.</p>
 
-      <div className="space-y-5 text-left max-w-xl mx-auto">
+      <div className="grid gap-5 lg:grid-cols-2 items-start text-left max-w-xl mx-auto lg:max-w-none">
         <section className="card space-y-4" aria-labelledby="s-profile">
           <h2 id="s-profile" className="font-bold text-lg">Profile</h2>
           <form onSubmit={saveName} className="space-y-4">

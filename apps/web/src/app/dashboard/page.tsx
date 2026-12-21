@@ -21,11 +21,15 @@ function whenText(m: any): { main: string; hint: string } {
   const start = new Date(m.scheduledStart);
   const main = start.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const mins = Math.round((start.getTime() - Date.now()) / 60000);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const day = new Date(start); day.setHours(0, 0, 0, 0);
+  const days = Math.round((day.getTime() - today.getTime()) / (24 * 60 * 60 * 1000));
   let hint = '';
   if (mins <= 0) hint = 'Happening now';
   else if (mins < 60) hint = `Starts in ${mins} min`;
-  else if (mins < 24 * 60) hint = `Starts in ${Math.round(mins / 60)} h`;
-  else hint = `In ${Math.round(mins / (24 * 60))} days`;
+  else if (days === 0) hint = `Today, in ${Math.round(mins / 60)} h`;
+  else if (days === 1) hint = 'Tomorrow';
+  else hint = `In ${days} days`;
   return { main, hint };
 }
 
@@ -129,18 +133,25 @@ export default function DashboardPage() {
 
   return (
     <AppShell name={user?.displayName}>
+      <div className="grid gap-12 lg:gap-10 lg:grid-cols-2 lg:items-start">
+      <div className="lg:sticky lg:top-28">
       <p className="text-ink/50 font-medium">{greeting()}</p>
       <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight mt-1">{user?.displayName}</h1>
       <p className="text-ink/60 mt-3 mb-8">Who are you meeting today?</p>
 
-      <Door busy={busy} onStart={startMeeting} />
+      <div className="lg:[&>div]:max-w-none">
+        <Door busy={busy} onStart={startMeeting} />
+      </div>
       <button onClick={() => router.push('/create')} className="mt-5 text-sm font-semibold text-ink/60 underline hover:text-ink">
         Schedule a meeting or invite people by email
       </button>
+      </div>
+
+      <div className="space-y-12">
 
       {upcoming.length > 0 && (
-        <section className="mt-14 text-left max-w-md mx-auto" aria-labelledby="h-upcoming">
-          <h2 id="h-upcoming" className="text-center text-sm font-bold uppercase tracking-widest text-ink/40 mb-4">Upcoming</h2>
+        <section className="text-left max-w-md mx-auto lg:max-w-none" aria-labelledby="h-upcoming">
+          <h2 id="h-upcoming" className="text-center lg:text-left text-sm font-bold uppercase tracking-widest text-ink/40 mb-4">Upcoming</h2>
           <ul className="space-y-2">
             {upcoming.map((item) => {
               const m: any = item.m;
@@ -204,10 +215,10 @@ export default function DashboardPage() {
         </section>
       )}
 
-      <section className="mt-14 text-left max-w-md mx-auto" aria-labelledby="h-recent">
-        <h2 id="h-recent" className="text-center text-sm font-bold uppercase tracking-widest text-ink/40 mb-4">Recent meetings</h2>
+      <section className="text-left max-w-md mx-auto lg:max-w-none" aria-labelledby="h-recent">
+        <h2 id="h-recent" className="text-center lg:text-left text-sm font-bold uppercase tracking-widest text-ink/40 mb-4">Recent meetings</h2>
         {recent.length === 0 ? (
-          <p className="text-center text-sm text-ink/50">Nothing here yet. Your meetings will appear after you start one.</p>
+          <p className="text-center lg:text-left text-sm text-ink/50">Nothing here yet. Your meetings will appear after you start one.</p>
         ) : (
           <ul className="space-y-2">
             {recent.map((m) => (
@@ -234,6 +245,8 @@ export default function DashboardPage() {
           </ul>
         )}
       </section>
+      </div>
+      </div>
     </AppShell>
   );
 }

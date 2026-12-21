@@ -97,7 +97,7 @@ export default function NotesPage() {
       ) : shown.length === 0 ? (
         <p className="text-sm text-ink/50">No notes match "{query}".</p>
       ) : (
-        <ul className="space-y-2 max-w-xl mx-auto">
+        <ul className="grid gap-3 lg:grid-cols-2 items-start max-w-xl mx-auto lg:max-w-none">
           {shown.map((n) => (
             <NoteCard key={n.code} note={n}
               onSaved={(content) => setNotes((list) => (list ?? []).map((x) => (x.code === n.code ? { ...x, content } : x)))} />

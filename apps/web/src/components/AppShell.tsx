@@ -104,7 +104,7 @@ export function AppShell({ children, name }: { children: React.ReactNode; name?:
         </nav>
       </header>
 
-      <main id="main" className="relative z-10 max-w-2xl mx-auto px-4 pt-8 sm:pt-12 pb-28 sm:pb-16 text-center">{children}</main>
+      <main id="main" className="relative z-10 max-w-5xl mx-auto px-3 pt-8 sm:pt-12 pb-28 sm:pb-16 text-center">{children}</main>
 
       {/* Bottom tab bar on phones */}
       <nav aria-label="Sections"
