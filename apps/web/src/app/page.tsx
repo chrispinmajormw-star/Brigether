@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Icon, Logo } from '@/components/Icons';
 import { Backdrop } from '@/components/Centered';
 import { Door } from '@/components/Door';
+import { RedirectIfSignedIn } from '@/components/RedirectIfSignedIn';
 
 const pillars = [
   { icon: 'signal', title: 'Made for slow networks', text: 'Quality adapts, and audio-only keeps you talking.' },
@@ -12,6 +13,7 @@ const pillars = [
 export default function LandingPage() {
   return (
     <div className="relative min-h-screen">
+      <RedirectIfSignedIn />
       <Backdrop />
       <header className="relative z-20 flex justify-center pt-5 px-4">
         <nav className="bg-white/90 backdrop-blur border border-ink/10 shadow-lg shadow-ink/5 rounded-full pl-3 pr-2 py-2 flex items-center gap-1">
