@@ -54,6 +54,9 @@ const realApi = {
     return r;
   },
   hostKey: (code: string) => req<{ hostKey: string }>(`/meetings/${code}/host-key`),
+  cancelMeeting: (code: string) => req<any>(`/meetings/${code}/cancel`, { method: 'POST' }),
+  endMeeting: (code: string) => req<any>(`/meetings/${code}/end`, { method: 'POST' }),
+  reopenMeeting: (code: string) => req<any>(`/meetings/${code}/reopen`, { method: 'POST' }),
 };
 
 // ---- Demo mode: everything lives in this browser's localStorage ----
@@ -140,6 +143,9 @@ const demoApi: typeof realApi = {
   async hostKey(code) {
     return { hostKey: hostKeyFor(code.toUpperCase()) };
   },
+  async cancelMeeting() { return { ok: true }; },
+  async endMeeting() { return { ok: true }; },
+  async reopenMeeting() { return { ok: true }; },
 };
 
 export const api = DEMO ? demoApi : realApi;

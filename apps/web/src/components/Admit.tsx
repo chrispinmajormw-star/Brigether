@@ -15,10 +15,12 @@ export function WaitingScreen({
     view = { icon: 'ban', title: 'The host did not let you in', text: 'You can go back and ask the host for a new invite.', pulse: false };
   } else if (status === 'removed') {
     view = { icon: 'ban', title: 'The host removed you from this meeting', text: 'You can go back to the home page. If this was a mistake, ask the host for a new invite.', pulse: false };
+  } else if (status === 'ended') {
+    view = { icon: 'door', title: 'The host ended the meeting', text: 'Thanks for joining. You can go back to the home page now.', pulse: false };
   } else if (status === 'error') {
     view = { icon: 'alert', title: 'Could not reach the meeting service', text: 'Check your internet connection and reload the page.', pulse: false };
   }
-  const finished = status === 'denied' || status === 'removed';
+  const finished = status === 'denied' || status === 'removed' || status === 'ended';
 
   return (
     <main id="main" className="relative min-h-[100dvh] bg-ink text-white grid place-items-center px-4 py-8">

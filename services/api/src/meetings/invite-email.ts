@@ -44,7 +44,7 @@ function escHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function layout(heading: string, intro: string, rows: [string, string][], ctx: EmailContext): string {
+function layout(heading: string, intro: string, rows: [string, string][], ctx: EmailContext, showJoin = true): string {
   const rowHtml = rows
     .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#6b6259;font-size:14px">${escHtml(k)}</td><td style="padding:4px 0;font-size:14px;font-weight:600">${escHtml(v)}</td></tr>`)
     .join('');
@@ -56,8 +56,8 @@ function layout(heading: string, intro: string, rows: [string, string][], ctx: E
 <h1 style="margin:0 0 12px;font-size:22px">${escHtml(heading)}</h1>
 <p style="margin:0 0 20px;font-size:15px;line-height:1.5">${intro}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px">${rowHtml}</table>
-<a href="${escHtml(ctx.joinUrl)}" style="display:inline-block;background:#F4631E;color:#17130F;text-decoration:none;font-weight:700;padding:14px 28px;border-radius:999px">Join meeting</a>
-<p style="margin:24px 0 0;font-size:12px;color:#8a8178">Or open this link: <a href="${escHtml(ctx.joinUrl)}" style="color:#D94E0E">${escHtml(ctx.joinUrl)}</a><br>Meeting code: <strong>${escHtml(ctx.meeting.code)}</strong></p>
+${showJoin ? `<a href="${escHtml(ctx.joinUrl)}" style="display:inline-block;background:#F4631E;color:#17130F;text-decoration:none;font-weight:700;padding:14px 28px;border-radius:999px">Join meeting</a>
+<p style="margin:24px 0 0;font-size:12px;color:#8a8178">Or open this link: <a href="${escHtml(ctx.joinUrl)}" style="color:#D94E0E">${escHtml(ctx.joinUrl)}</a><br>Meeting code: <strong>${escHtml(ctx.meeting.code)}</strong></p>` : ''}
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -106,6 +106,16 @@ export function reminderEmail(ctx: EmailContext) {
   };
 }
 
+export function cancelEmail(ctx: EmailContext) {
+  const m = ctx.meeting;
+  const when = m.scheduledStart ? ` - ${formatWhen(m.scheduledStart, m.timezone)}` : '';
+  return {
+    subject: `Cancelled: ${m.title}${when}`,
+    html: layout('Meeting cancelled', `<strong>${escHtml(ctx.hostName)}</strong> has cancelled this meeting. You don't need to join.`, rowsFor(ctx), ctx, false),
+    text: [`${ctx.hostName} has cancelled "${m.title}". You don't need to join.`, '', ...rowsFor(ctx).map(([k, v]) => `${k}: ${v}`), '', '- Brigether'].join('\n'),
+  };
+}
+
 // ---------- iCalendar (.ics) ----------
 
 function icsDate(d: Date): string {
@@ -129,6 +139,15 @@ function fold(line: string): string {
 
 /** Returns a base64 .ics invite, or null for meetings with no start time. */
 export function icsInvite(ctx: EmailContext, attendeeEmail: string): string | null {
+  return buildIcs(ctx, attendeeEmail, false);
+}
+
+/** Same event (same UID), marked cancelled so calendars remove it. */
+export function icsCancel(ctx: EmailContext, attendeeEmail: string): string | null {
+  return buildIcs(ctx, attendeeEmail, true);
+}
+
+function buildIcs(ctx: EmailContext, attendeeEmail: string, cancelled: boolean): string | null {
   const m = ctx.meeting;
   const end = endOf(m);
   if (!m.scheduledStart || !end) return null;
@@ -137,7 +156,7 @@ export function icsInvite(ctx: EmailContext, attendeeEmail: string): string | nu
     'PRODID:-//Brigether//Meetings//EN',
     'VERSION:2.0',
     'CALSCALE:GREGORIAN',
-    'METHOD:REQUEST',
+    cancelled ? 'METHOD:CANCEL' : 'METHOD:REQUEST',
     'BEGIN:VEVENT',
     `UID:${m.id}@brigether`,
     `DTSTAMP:${icsDate(new Date())}`,
@@ -149,8 +168,8 @@ export function icsInvite(ctx: EmailContext, attendeeEmail: string): string | nu
     `URL:${ctx.joinUrl}`,
     `ORGANIZER;CN=${icsText(ctx.hostName)}:mailto:${ctx.hostEmail}`,
     `ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${attendeeEmail}`,
-    'SEQUENCE:0',
-    'STATUS:CONFIRMED',
+    cancelled ? 'SEQUENCE:1' : 'SEQUENCE:0',
+    cancelled ? 'STATUS:CANCELLED' : 'STATUS:CONFIRMED',
     'BEGIN:VALARM',
     'TRIGGER:-PT15M',
     'ACTION:DISPLAY',

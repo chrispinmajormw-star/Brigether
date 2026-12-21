@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
 import { MailService } from '../mail/mail.service';
-import { EmailContext, icsInvite, inviteEmail, joinUrlFor, reminderEmail } from './invite-email';
+import { EmailContext, cancelEmail, icsCancel, icsInvite, inviteEmail, joinUrlFor, reminderEmail } from './invite-email';
 
 const MINUTE = 60 * 1000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -64,6 +64,24 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       }
       await sleep(600); // Resend free tier allows ~2 requests/second
     }
+  }
+
+  /** Tells everyone who was invited that the meeting is cancelled (and removes it from their calendar). */
+  async sendCancellation(meetingId: string): Promise<void> {
+    const data = await this.contextFor(meetingId);
+    if (!data) return;
+    const { ctx, invites } = data;
+    const mail = cancelEmail(ctx);
+    for (const inv of invites) {
+      const ics = icsCancel(ctx, inv.email);
+      await this.mail.send({
+        to: inv.email,
+        ...mail,
+        attachments: ics ? [{ filename: 'cancel.ics', content: ics, contentType: 'text/calendar; method=CANCEL' }] : undefined,
+      });
+      await sleep(600);
+    }
+    if (invites.length) this.log.log(`Sent ${invites.length} cancellation(s) for meeting ${ctx.meeting.code}`);
   }
 
   private async tick(): Promise<void> {

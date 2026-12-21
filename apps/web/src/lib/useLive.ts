@@ -65,6 +65,7 @@ export function useLive(
     deny: (_id: string) => {},
     admitAll: () => {},
     remove: (_id: string) => {},
+    removeAll: async () => {},
   });
   const h = useRef(handlers);
   h.current = handlers;
@@ -365,6 +366,14 @@ export function useLive(
         remove: (id: string) => {
           post('remove', { code, hostKey, identity: id });
         },
+        /* End for everyone: remove every guest, including people still waiting. */
+        removeAll: async () => {
+          const ids: string[] = [];
+          room.remoteParticipants.forEach((p: any) => {
+            if (String(p.identity).indexOf('g-') === 0) ids.push(p.identity);
+          });
+          await Promise.all(ids.map((id) => post('remove', { code, hostKey, identity: id })));
+        },
       };
 
       try {
@@ -492,6 +501,7 @@ export function useLive(
   const muteOne = useCallback((id: string) => { sendData({ type: 'mute', to: id }); }, [sendData]);
   const muteAll = useCallback(() => { sendData({ type: 'mute', all: true }); }, [sendData]);
   const removePeer = useCallback((id: string) => actions.current.remove(id), []);
+  const removeEveryone = useCallback(() => actions.current.removeAll(), []);
 
   const enableAudio = useCallback(() => {
     const r = roomRef.current;
@@ -513,6 +523,6 @@ export function useLive(
     toggleMic, toggleCam, startShare, stopShare,
     sendChat, sendReaction, setHand,
     admit, deny, admitAll, setAutoAdmit, enableAudio, leave,
-    muteOne, muteAll, removePeer, shareCustom, unshareCustom,
+    muteOne, muteAll, removePeer, removeEveryone, shareCustom, unshareCustom,
   };
 }

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
 import { CreateMeetingDto } from './dto';
 import { NotificationsService } from './notifications.service';
@@ -71,10 +71,27 @@ export class MeetingsService {
     });
   }
 
-  async end(meetingId: string, hostId: string) {
-    const m = await this.prisma.meeting.findUnique({ where: { id: meetingId } });
-    if (!m) throw new NotFoundException();
-    if (m.hostId !== hostId) throw new ForbiddenException();
-    return this.prisma.meeting.update({ where: { id: meetingId }, data: { status: 'ended' } });
+  /** Host ends the meeting for everyone. */
+  async end(code: string, hostId: string) {
+    const m = await this.assertHost(code, hostId);
+    return this.prisma.meeting.update({ where: { id: m.id }, data: { status: 'ended' } });
+  }
+
+  /** Host starts an ended meeting again with the same code. */
+  async reopen(code: string, hostId: string) {
+    const m = await this.assertHost(code, hostId);
+    if (m.status === 'cancelled') throw new BadRequestException('This meeting was cancelled');
+    return this.prisma.meeting.update({ where: { id: m.id }, data: { status: 'live' } });
+  }
+
+  /** Host cancels a meeting. Invitees get a cancellation email. */
+  async cancel(code: string, hostId: string) {
+    const m = await this.assertHost(code, hostId);
+    if (m.status === 'cancelled') return m;
+    const updated = await this.prisma.meeting.update({ where: { id: m.id }, data: { status: 'cancelled' } });
+    void this.notifications
+      .sendCancellation(m.id)
+      .catch((err) => this.log.error(`Cancellation emails failed for ${m.code}: ${err.message}`));
+    return updated;
   }
 }

@@ -109,11 +109,19 @@ function LobbyInner() {
     audioCtxRef.current?.close();
   }, []);
 
+  const status: string = meeting?.status ?? '';
+  const cancelled = status === 'cancelled';
+  const ended = status === 'ended';
+  const blocked = cancelled || (ended && !isHost);
+  const startsLater = meeting?.scheduledStart && new Date(meeting.scheduledStart).getTime() > Date.now() + 60 * 1000;
+
   async function joinNow() {
     const name = displayName.trim();
+    if (blocked) return;
     if (!name) { setError('Please enter your name to join.'); return; }
     setJoining(true);
     try {
+      if (isHost && ended) await api.reopenMeeting(code);
       const hostKey = serverHostKey || hostKeyFor(code);
       sessionStorage.setItem(
         `brigether:join:${code}`,
@@ -139,6 +147,14 @@ function LobbyInner() {
       <div className="text-center mb-6">
         <h1 className="text-3xl font-extrabold tracking-tight">{meeting ? meeting.title : 'Ready to join?'}</h1>
         <p className="text-sm text-ink/50 mt-1 font-mono tracking-widest">{code}</p>
+        {startsLater && !blocked && (
+          <p className="text-sm text-ink/60 mt-2">
+            Scheduled for{' '}
+            <span className="font-semibold">
+              {new Date(meeting.scheduledStart).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+            </span>
+          </p>
+        )}
       </div>
 
       <div className="aspect-video bg-ink rounded-[2rem] overflow-hidden relative grid place-items-center shadow-xl shadow-ink/10">
@@ -173,6 +189,22 @@ function LobbyInner() {
       <div className="mt-8 max-w-md mx-auto space-y-4">
         {error && <p role="alert" className="text-danger text-sm bg-danger/10 rounded-2xl px-4 py-2.5 text-center">{error}</p>}
 
+        {cancelled && (
+          <p role="status" className="text-sm bg-sand rounded-2xl px-4 py-3 text-center">
+            <span className="font-semibold">This meeting was cancelled</span>{isHost ? '.' : ' by the host.'}
+          </p>
+        )}
+        {ended && !isHost && (
+          <p role="status" className="text-sm bg-sand rounded-2xl px-4 py-3 text-center">
+            <span className="font-semibold">This meeting has ended.</span> Ask the host for a new invite if you still need to meet.
+          </p>
+        )}
+        {ended && isHost && (
+          <p role="status" className="text-sm bg-sand rounded-2xl px-4 py-3 text-center">
+            You ended this meeting. You can start it again with the same code.
+          </p>
+        )}
+
         {!authChecked ? (
           <p className="text-center text-sm text-ink/50">Checking your account...</p>
         ) : signedIn ? (
@@ -190,8 +222,8 @@ function LobbyInner() {
           <span><span className="font-semibold">Low-data mode</span> <span className="text-ink/50">· audio only</span></span>
         </label>
 
-        <button className="btn-accent w-full text-base py-4" onClick={joinNow} disabled={!authChecked || joining}>
-          {joining ? 'Joining...' : isHost ? 'Start meeting' : 'Join now'}
+        <button className="btn-accent w-full text-base py-4" onClick={joinNow} disabled={!authChecked || joining || blocked}>
+          {joining ? 'Joining...' : blocked ? 'Unavailable' : isHost ? (ended ? 'Start again' : 'Start meeting') : 'Join now'}
         </button>
       </div>
     </Centered>

@@ -10,6 +10,7 @@ import { ShareStage } from '@/components/ShareStage';
 import { PresenterPanel, HandsBar } from '@/components/PresenterPanel';
 import { PresentMenu } from '@/components/PresentMenu';
 import { PresenterStage } from '@/components/PresenterStage';
+import { api } from '@/lib/api';
 import { useLive } from '@/lib/useLive';
 import type { LivePeer } from '@/lib/useLive';
 import { usePip } from '@/lib/usePip';
@@ -77,6 +78,9 @@ function LiveInner() {
   const [deckState, setDeckState] = useState<DeckState | null>(null);
   const [docName, setDocName] = useState('');
   const [full, setFull] = useState(true);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const [meetingEnded, setMeetingEnded] = useState(false);
 
   const soundRef = useRef(true);
   const toastTimer = useRef<any>(null);
@@ -158,6 +162,14 @@ function LiveInner() {
 
   useEffect(() => { if (isHost && soundRef.current) sounds.join(); }, [isHost]);
 
+  /* Removed or turned away: check whether the host ended the meeting for everyone. */
+  useEffect(() => {
+    if (status !== 'removed' && status !== 'denied') return;
+    api.getMeeting(code)
+      .then((m) => { if (m && m.status === 'ended') setMeetingEnded(true); })
+      .catch(() => {});
+  }, [status, code]);
+
   /* When presenting ends, clean up documents, photos, camera and the floating panel. */
   useEffect(() => {
     if (sharing) return;
@@ -194,7 +206,7 @@ function LiveInner() {
     live.setAutoAdmit(next);
   }
   function toggleReact() {
-    if (!reactOpen) { setComposerOpen(false); setPresentOpen(false); }
+    if (!reactOpen) { setComposerOpen(false); setPresentOpen(false); setLeaveOpen(false); }
     setReactOpen(!reactOpen);
   }
   function toggleChat() {
@@ -271,7 +283,18 @@ function LiveInner() {
     if (window.confirm(`Remove ${p.name} from the meeting?`)) live.removePeer(p.id);
   }
   function leave() {
+    setLeaveOpen(false);
     stopPresenting();
+    live.leave();
+    router.push('/');
+  }
+  async function endForEveryone() {
+    if (ending) return;
+    setEnding(true);
+    stopPresenting();
+    /* Mark it ended first, so the people being removed see "The host ended the meeting". */
+    await api.endMeeting(code).catch(() => {});
+    await live.removeEveryone().catch(() => {});
     live.leave();
     router.push('/');
   }
@@ -289,7 +312,7 @@ function LiveInner() {
 
   if (status === 'connected') everIn.current = true;
   if (status === 'removed' || !everIn.current) {
-    return <WaitingScreen status={status} code={code} name={info.displayName} onLeave={() => { live.leave(); router.push('/'); }} />;
+    return <WaitingScreen status={meetingEnded ? 'ended' : status} code={code} name={info.displayName} onLeave={() => { live.leave(); router.push('/'); }} />;
   }
 
   const initial = info.displayName.charAt(0).toUpperCase();
@@ -614,9 +637,27 @@ function LiveInner() {
             className={`${ctrl} ${composerOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
             <Icon name="chat" />
           </button>
-          <button onClick={leave} className="h-10 sm:h-12 px-3.5 sm:px-6 rounded-full bg-danger text-white font-semibold hover:brightness-110">Leave</button>
+          <button onClick={isHost ? () => setLeaveOpen(!leaveOpen) : leave} aria-expanded={isHost ? leaveOpen : undefined}
+            className="h-10 sm:h-12 px-3.5 sm:px-6 rounded-full bg-danger text-white font-semibold hover:brightness-110">Leave</button>
         </div>
       </footer>
+
+      {isHost && leaveOpen && (
+        <div className="fixed bottom-[4.75rem] sm:bottom-24 inset-x-0 flex justify-center z-30 px-3 pb-[env(safe-area-inset-bottom)]">
+          <div role="menu" aria-label="Leave options" className="bg-white text-ink rounded-3xl p-2 shadow-2xl w-full max-w-xs space-y-1.5">
+            <button role="menuitem" onClick={leave}
+              className="w-full h-12 rounded-2xl bg-sand hover:bg-ink/10 font-semibold text-sm">
+              Leave meeting
+              <span className="block text-xs font-normal text-ink/55 -mt-0.5">Others can keep talking</span>
+            </button>
+            <button role="menuitem" onClick={endForEveryone} disabled={ending}
+              className="w-full h-12 rounded-2xl bg-danger text-white hover:brightness-110 font-semibold text-sm disabled:opacity-60">
+              {ending ? 'Ending...' : 'End meeting for everyone'}
+            </button>
+            <button onClick={() => setLeaveOpen(false)} className="w-full h-9 text-sm text-ink/60 underline">Cancel</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

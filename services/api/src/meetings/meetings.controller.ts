@@ -34,8 +34,20 @@ export class MeetingsController {
   }
 
   @UseGuards(JwtGuard)
-  @Post(':id/end')
-  end(@Req() req: any, @Param('id') id: string) {
-    return this.meetingsService.end(id, req.user.id);
+  @Post(':code/end')
+  end(@Req() req: any, @Param('code') code: string) {
+    return this.meetingsService.end(code, req.user.id);
+  }
+
+  @UseGuards(JwtGuard)
+  @Post(':code/reopen')
+  reopen(@Req() req: any, @Param('code') code: string) {
+    return this.meetingsService.reopen(code, req.user.id);
+  }
+
+  @UseGuards(JwtGuard)
+  @Post(':code/cancel')
+  cancel(@Req() req: any, @Param('code') code: string) {
+    return this.meetingsService.cancel(code, req.user.id);
   }
 }
