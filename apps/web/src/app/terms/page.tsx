@@ -33,6 +33,10 @@ export default function TermsPage() {
         As a host you decide who is admitted, and you can mute or remove people. You are responsible for the people
         you invite and for using their email addresses only to invite them to your meetings.
       </p>
+      <p>
+        If you record a meeting, the recording is saved on your own device and everyone sees a REC sign. You are
+        responsible for having the consent the law requires, and for keeping and sharing the recording lawfully.
+      </p>
 
       <h2>4. Acceptable use</h2>
       <p>When you use Brigether, you must not:</p>
@@ -49,7 +53,7 @@ export default function TermsPage() {
       <h2>5. Your content</h2>
       <p>
         You keep ownership of what you say and share in meetings. You give us only the permission needed to carry it
-        to the other participants while the meeting is happening. We do not record meetings.
+        to the other participants while the meeting is happening. We do not record meetings on our servers.
       </p>
 
       <h2>6. Availability</h2>

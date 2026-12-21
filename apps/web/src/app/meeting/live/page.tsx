@@ -11,6 +11,12 @@ import { PresenterPanel, HandsBar } from '@/components/PresenterPanel';
 import { PresentMenu } from '@/components/PresentMenu';
 import { PresenterStage } from '@/components/PresenterStage';
 import { NotesPanel } from '@/components/NotesPanel';
+import { PollPanel, PollPopup } from '@/components/PollPanel';
+import { QAPanel } from '@/components/QAPanel';
+import { ToolsMenu } from '@/components/ToolsMenu';
+import { useMeetingTools } from '@/lib/meetingTools';
+import { canRecord, startLocalRecording } from '@/lib/recorder';
+import type { LocalRecording } from '@/lib/recorder';
 import { api } from '@/lib/api';
 import { useLive } from '@/lib/useLive';
 import type { LivePeer } from '@/lib/useLive';
@@ -82,7 +88,12 @@ function LiveInner() {
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [ending, setEnding] = useState(false);
   const [meetingEnded, setMeetingEnded] = useState(false);
-  const [notesOpen, setNotesOpen] = useState(false);
+  const [panel, setPanel] = useState<null | 'notes' | 'poll' | 'qa'>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [recording, setRecording] = useState<LocalRecording | null>(null);
+  const [recSeconds, setRecSeconds] = useState(0);
+  const [recSupported, setRecSupported] = useState(false);
+  const toolsRef = useRef<ReturnType<typeof useMeetingTools> | null>(null);
   const [title, setTitle] = useState('');
 
   const soundRef = useRef(true);
@@ -113,7 +124,12 @@ function LiveInner() {
   const live = useLive(
     code, info?.displayName ?? null, !!info, info?.hostKey ?? '', !!info?.lowBandwidth,
     {
-      onJoin: (n) => { showToast(`${n} joined`); if (soundRef.current) sounds.join(); },
+      onJoin: (n) => {
+        showToast(`${n} joined`);
+        if (soundRef.current) sounds.join();
+        toolsRef.current?.syncLateJoiner();
+      },
+      onCustom: (from, msg) => toolsRef.current?.handle(from, msg),
       onLeave: (n) => { showToast(`${n} left`); if (soundRef.current) sounds.leave(); },
       onKnock: (n) => { showToast(`${n} is waiting to join`); if (soundRef.current) sounds.knock(); },
       onHand: (n, on) => {
@@ -135,6 +151,52 @@ function LiveInner() {
     status, isHost, peers, knockers, messages, localCam, localScreen,
     micOn, camOn, surface, audioBlocked,
   } = live;
+
+  const tools = useMeetingTools({
+    isHost,
+    myId: live.myId,
+    myName: info?.displayName ?? '',
+    send: live.sendMessage,
+    onEvent: (text) => { showToast(text); if (soundRef.current) sounds.message(); },
+  });
+  toolsRef.current = tools;
+
+  useEffect(() => { setRecSupported(canRecord()); }, []);
+
+  /* Recording timer */
+  useEffect(() => {
+    if (!recording) { setRecSeconds(0); return; }
+    const t = setInterval(() => setRecSeconds(Math.floor((Date.now() - recording.startedAt) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [recording]);
+
+  /* Q&A badge clears while the host has the Q&A open */
+  useEffect(() => { if (panel === 'qa') tools.seenQuestions(); }, [panel, tools.unseenQuestions]); // eslint-disable-line
+
+  async function toggleRecording() {
+    if (recording) { recording.stop(); return; }
+    showToast('Choose "This tab" and turn on "Share tab audio" so everyone is recorded.');
+    try {
+      const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ').replace(':', '-');
+      const rec = await startLocalRecording(`Brigether ${title || code} ${stamp}`, (saved) => {
+        setRecording(null);
+        tools.announceRecording(false);
+        showToast(saved ? 'Recording saved to your Downloads' : 'Recording stopped. Nothing was captured.');
+      });
+      setRecording(rec);
+      tools.announceRecording(true);
+    } catch {
+      showToast('Recording did not start. You can try again.');
+    }
+  }
+
+  function pickTool(id: string) {
+    setToolsOpen(false);
+    if (id === 'record') { void toggleRecording(); return; }
+    setPanel(panel === id ? null : (id as 'notes' | 'poll' | 'qa'));
+  }
+
+  const recLabel = `${Math.floor(recSeconds / 60)}:${String(recSeconds % 60).padStart(2, '0')}`;
 
   useEffect(() => {
     setCanShare(typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia);
@@ -292,6 +354,7 @@ function LiveInner() {
   }
   function leave() {
     setLeaveOpen(false);
+    recording?.stop();
     stopPresenting();
     live.leave();
     router.push('/');
@@ -299,6 +362,7 @@ function LiveInner() {
   async function endForEveryone() {
     if (ending) return;
     setEnding(true);
+    recording?.stop();
     stopPresenting();
     /* Mark it ended first, so the people being removed see "The host ended the meeting". */
     await api.endMeeting(code).catch(() => {});
@@ -423,9 +487,24 @@ function LiveInner() {
             className="bg-white/10 hover:bg-white/20 w-9 h-9 rounded-full grid place-items-center">
             <Icon name={soundOn ? 'bell' : 'bellOff'} className="w-4 h-4" />
           </button>
-          <button onClick={() => setNotesOpen(!notesOpen)} aria-pressed={notesOpen} aria-label="My notes" title="My notes"
-            className={`px-3 py-2 rounded-full inline-flex items-center gap-2 font-medium ${notesOpen ? 'bg-brand text-ink' : 'bg-white/10 hover:bg-white/20'}`}>
+          {tools.recordingBy && (
+            <span className="bg-danger text-white text-xs font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5"
+              title={`${tools.recordingBy} is recording this meeting`} role="status">
+              <span className="w-2 h-2 rounded-full bg-white motion-safe:animate-pulse" /> REC{recording ? ` ${recLabel}` : ''}
+            </span>
+          )}
+          <button onClick={() => setPanel(panel === 'notes' ? null : 'notes')} aria-pressed={panel === 'notes'} aria-label="My notes" title="My notes"
+            className={`px-3 py-2 rounded-full inline-flex items-center gap-2 font-medium ${panel === 'notes' ? 'bg-brand text-ink' : 'bg-white/10 hover:bg-white/20'}`}>
             <Icon name="note" className="w-4 h-4" /> <span className="hidden sm:inline">Notes</span>
+          </button>
+          <button onClick={() => setToolsOpen(!toolsOpen)} aria-expanded={toolsOpen} aria-haspopup="menu" aria-label="Meeting tools" title="Polls, Q&A and recording"
+            className={`relative px-3 py-2 rounded-full inline-flex items-center gap-2 font-medium ${toolsOpen || panel === 'poll' || panel === 'qa' ? 'bg-brand text-ink' : 'bg-white/10 hover:bg-white/20'}`}>
+            <Icon name="tools" className="w-4 h-4" /> <span className="hidden sm:inline">Tools</span>
+            {(tools.unseenQuestions > 0 || (!isHost && tools.poll?.open && tools.poll.mine === undefined)) && (
+              <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-danger text-white text-[10px] font-bold grid place-items-center">
+                {tools.unseenQuestions > 0 ? tools.unseenQuestions : '1'}
+              </span>
+            )}
           </button>
           <button onClick={copyInvite} className="bg-white/10 hover:bg-white/20 px-3 py-2 rounded-full inline-flex items-center gap-2 font-medium">
             <Icon name={copied ? 'check' : 'copy'} className="w-4 h-4" /> <span className="hidden sm:inline">{copied ? 'Copied' : 'Invite'}</span>
@@ -578,7 +657,41 @@ function LiveInner() {
         pip.win.document.body,
       )}
 
-      {notesOpen && <NotesPanel code={code} title={title} onClose={() => setNotesOpen(false)} />}
+      {toolsOpen && (
+        <ToolsMenu
+          onClose={() => setToolsOpen(false)}
+          onPick={pickTool}
+          items={[
+            { id: 'poll', icon: 'poll', label: 'Polls', hint: isHost ? 'Ask a question, everyone taps an answer' : (tools.poll?.open ? 'A poll is open: answer it' : 'See the current poll'), badge: !isHost && tools.poll?.open && tools.poll.mine === undefined ? 1 : 0 },
+            { id: 'qa', icon: 'qa', label: 'Q&A', hint: 'Ask questions and vote for the best ones', badge: tools.unseenQuestions },
+            ...(isHost && recSupported ? [{
+              id: 'record', icon: 'record', danger: !!recording,
+              label: recording ? `Stop recording (${recLabel})` : 'Record',
+              hint: recording ? 'Saves the video to this computer' : 'Saved on this computer only. Everyone sees REC.',
+            }] : []),
+            { id: 'notes', icon: 'note', label: 'My notes', hint: 'Private notes, saved to your account' },
+          ]}
+        />
+      )}
+
+      {panel === 'notes' && <NotesPanel code={code} title={title} onClose={() => setPanel(null)} />}
+      {panel === 'poll' && (
+        <PollPanel
+          isHost={isHost} poll={tools.poll} peerCount={peers.length}
+          onStart={tools.startPoll} onEnd={tools.endPoll} onClear={tools.clearPoll} onVote={tools.vote}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {panel === 'qa' && (
+        <QAPanel
+          isHost={isHost} myId={live.myId} questions={tools.questions}
+          onAsk={tools.ask} onUpvote={tools.upvote} onAnswered={tools.markAnswered} onDismiss={tools.dismiss}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {!isHost && panel !== 'poll' && tools.poll?.open && tools.poll.mine === undefined && (
+        <PollPopup poll={tools.poll} onVote={tools.vote} onOpen={() => setPanel('poll')} />
+      )}
 
       <ChatOverlay messages={messages} lifted={composerOpen || (sharing && full && !!slides)} />
       {composerOpen && <ChatComposer onSend={live.sendChat} onShowAll={() => setHistoryOpen(true)} />}

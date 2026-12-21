@@ -25,6 +25,8 @@ type Handlers = {
   onHand?: (name: string, on: boolean) => void;
   onKnock?: (name: string) => void;
   onMuted?: () => void;
+  /* Meeting tools (polls, Q&A, recording notice). Messages have types starting with "t:". */
+  onCustom?: (from: { id: string; name: string; host: boolean }, msg: any) => void;
 };
 
 /*
@@ -52,6 +54,7 @@ export function useLive(
   const [camOn, setCamOn] = useState(false);
   const [surface, setSurface] = useState('');
   const [audioBlocked, setAudioBlocked] = useState(false);
+  const [myId, setMyId] = useState('');
 
   const roomRef = useRef<any>(null);
   const admittedRef = useRef(false);
@@ -272,6 +275,11 @@ export function useLive(
         return;
       }
 
+      if (typeof m.type === 'string' && m.type.indexOf('t:') === 0) {
+        h.current.onCustom?.({ id: String(p.identity), name: from, host: String(p.identity).indexOf('h-') === 0 }, m);
+        return;
+      }
+
       if (m.type === 'chat') {
         const msg: ChatMsg = { id: String(m.msgId), from, text: String(m.text).slice(0, 2000), me: false };
         setMessages((prev) => prev.concat([msg]));
@@ -385,6 +393,7 @@ export function useLive(
       if (dead) { try { room.disconnect(); } catch {} return; }
 
       setAudioBlocked(!room.canPlaybackAudio);
+      setMyId(String(room.localParticipant.identity || ''));
       if (host) {
         setStatus('connected');
         startMedia();
@@ -489,6 +498,9 @@ export function useLive(
     sendData({ type: 'hand', on });
   }, [sendData]);
 
+  /* Send a meeting-tool message to everyone who has been let in. */
+  const sendMessage = useCallback((msg: any) => { sendData(msg); }, [sendData]);
+
   const admit = useCallback((id: string) => actions.current.admit(id), []);
   const deny = useCallback((id: string) => actions.current.deny(id), []);
   const admitAll = useCallback(() => actions.current.admitAll(), []);
@@ -524,5 +536,6 @@ export function useLive(
     sendChat, sendReaction, setHand,
     admit, deny, admitAll, setAutoAdmit, enableAudio, leave,
     muteOne, muteAll, removePeer, removeEveryone, shareCustom, unshareCustom,
+    sendMessage, myId,
   };
 }

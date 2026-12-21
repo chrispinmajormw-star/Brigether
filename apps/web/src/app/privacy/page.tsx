@@ -30,9 +30,11 @@ export default function PrivacyPage() {
       <p>
         Your camera, microphone, screen sharing and chat messages travel live between participants through our
         meeting server. They are encrypted in transit between your device and the server, but they are not
-        end-to-end encrypted. <strong>We do not record meetings, and chat messages are not saved after a meeting
-        ends.</strong> Other participants could still record a meeting with their own tools, so only share what you
-        are comfortable sharing.
+        end-to-end encrypted. <strong>Brigether does not record meetings on its servers, and chat messages, poll
+        answers and Q&amp;A questions are not saved after a meeting ends.</strong> A host may choose to record a meeting
+        on their own computer: everyone in the meeting sees a red <strong>REC</strong> sign while this happens, and the
+        recording stays on the host&rsquo;s device. Other participants could also record with their own tools, so only
+        share what you are comfortable sharing.
       </p>
 
       <h2>3. Camera and microphone</h2>
