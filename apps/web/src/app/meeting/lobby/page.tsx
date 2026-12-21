@@ -114,12 +114,10 @@ function LobbyInner() {
     if (!name) { setError('Please enter your name to join.'); return; }
     setJoining(true);
     try {
-      const tk = await api.getToken(code, name);
       const hostKey = serverHostKey || hostKeyFor(code);
       sessionStorage.setItem(
         `brigether:join:${code}`,
         JSON.stringify({
-          ...tk,
           displayName: name,
           lowBandwidth,
           isHost: isHost || !!hostKey,

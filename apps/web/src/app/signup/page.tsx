@@ -44,6 +44,11 @@ export default function SignupPage() {
           <input type="password" className="input mt-1.5" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
           <span className="text-xs text-ink/50 mt-1 block">At least 8 characters</span>
         </label>
+        <p className="text-xs text-ink/55 text-center">
+          By creating an account you confirm you are 13 or older and agree to the{' '}
+          <Link href="/terms" className="underline">Terms</Link> and{' '}
+          <Link href="/privacy" className="underline">Privacy Policy</Link>.
+        </p>
         <button className="btn-accent w-full" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
       </form>
       <p className="text-sm text-ink/60 text-center mt-6">

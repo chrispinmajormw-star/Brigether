@@ -1,6 +1,11 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
+import { UsersController } from './users.controller';
+import { UsersService } from './users.service';
 
-// Placeholder: user lookups currently live in AuthService (/auth/me).
-// Add a UsersController/UsersService here when profile endpoints are needed.
-@Module({})
+@Module({
+  imports: [AuthModule],
+  controllers: [UsersController],
+  providers: [UsersService],
+})
 export class UsersModule {}

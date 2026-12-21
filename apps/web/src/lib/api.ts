@@ -1,4 +1,5 @@
 import { TOKEN_BASE, hostKeyFor } from './liveConfig';
+import { updateDisplayName, clearMyMeetings as clearDemoMeetings, deleteMyAccount } from './settings';
 
 const DEMO = process.env.NEXT_PUBLIC_DEMO === 'true';
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -44,11 +45,14 @@ const realApi = {
     req<any>('/meetings', { method: 'POST', body: JSON.stringify(b) }),
   myMeetings: () => req<any[]>('/meetings/mine'),
   getMeeting: (code: string) => req<any>(`/meetings/${code}`),
-  getToken: (code: string, displayName: string) =>
-    req<{ token: string; url: string; room: string }>(`/meetings/${code}/token`, {
-      method: 'POST',
-      body: JSON.stringify({ code, displayName }),
-    }),
+  updateMe: (b: { displayName: string }) =>
+    req<{ id: string; email: string; displayName: string }>('/users/me', { method: 'PATCH', body: JSON.stringify(b) }),
+  clearMyMeetings: () => req<{ count: number }>('/users/me/meetings', { method: 'DELETE' }),
+  deleteMe: async (b: { password: string }) => {
+    const r = await req<{ ok: boolean }>('/users/me', { method: 'DELETE', body: JSON.stringify(b) });
+    setToken(null);
+    return r;
+  },
   hostKey: (code: string) => req<{ hostKey: string }>(`/meetings/${code}/host-key`),
 };
 
@@ -122,8 +126,16 @@ const demoApi: typeof realApi = {
     if (m) return m;
     return { id: c, code: c, title: 'Meeting', status: 'live', lowBandwidthDefault: false, hostId: null };
   },
-  async getToken(code) {
-    return { token: 'demo-token', url: 'demo://no-media-server', room: code.toUpperCase() };
+  async updateMe({ displayName }) {
+    if (!updateDisplayName(displayName)) throw new Error('Not signed in');
+    return demoApi.me();
+  },
+  async clearMyMeetings() {
+    return { count: clearDemoMeetings() };
+  },
+  async deleteMe() {
+    if (!deleteMyAccount()) throw new Error('Not signed in');
+    return { ok: true };
   },
   async hostKey(code) {
     return { hostKey: hostKeyFor(code.toUpperCase()) };

@@ -50,7 +50,12 @@ export default function LandingPage() {
       </main>
 
       <footer className="relative z-10 text-center text-sm text-ink/50 pb-8">
-        © 2026 Brigether · Bringing people together
+        <p>© 2026 Brigether by estemsol · Bringing people together</p>
+        <p className="mt-2">
+          <Link href="/privacy" className="underline hover:text-ink">Privacy</Link>
+          <span className="mx-2">·</span>
+          <Link href="/terms" className="underline hover:text-ink">Terms</Link>
+        </p>
       </footer>
     </div>
   );

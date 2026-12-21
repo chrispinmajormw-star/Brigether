@@ -2,7 +2,7 @@ import { Controller, Get, Post, Param, Body, Req, UseGuards } from '@nestjs/comm
 import { JwtGuard } from '../auth/jwt.guard';
 import { MeetingsService } from './meetings.service';
 import { LivekitService } from './livekit.service';
-import { CreateMeetingDto, JoinDto } from './dto';
+import { CreateMeetingDto } from './dto';
 
 @Controller('meetings')
 export class MeetingsController {
@@ -31,14 +31,6 @@ export class MeetingsController {
   async hostKey(@Req() req: any, @Param('code') code: string) {
     const meeting = await this.meetingsService.assertHost(code, req.user.id);
     return { hostKey: this.livekitService.hostKey(meeting.code) };
-  }
-
-  @Post(':code/token')
-  async token(@Param('code') code: string, @Body() body: JoinDto) {
-    const meeting = await this.meetingsService.byCode(code);
-    const identity = `${body.displayName ?? 'guest'}-${Math.random().toString(36).slice(2, 8)}`;
-    const token = await this.livekitService.tokenFor(meeting.code, identity, body.displayName ?? 'Guest');
-    return { token, url: process.env.LIVEKIT_URL ?? 'ws://localhost:7880', room: meeting.code };
   }
 
   @UseGuards(JwtGuard)

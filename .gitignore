@@ -22,3 +22,9 @@ coverage/
 *.bak
 *.bak2
 brigether_review.txt
+
+services/api/dist/
+*.bak
+*.bak2
+*.bak3
+*_review.txt
