@@ -2,6 +2,16 @@ import { TOKEN_BASE, hostKeyFor } from './liveConfig';
 import { updateDisplayName, clearMyMeetings as clearDemoMeetings, deleteMyAccount } from './settings';
 
 const DEMO = process.env.NEXT_PUBLIC_DEMO === 'true';
+
+export type Note = { content: string; updatedAt: string | null };
+export type NoteItem = { code: string; title: string; meetingDate: string; content: string; updatedAt: string };
+export type InvitedMeeting = {
+  id: string; code: string; title: string; status: string;
+  scheduledStart: string | null; scheduledEnd: string | null; timezone: string;
+  hostName: string; myResponse: 'going' | 'declined' | null;
+  counts: { invited: number; going: number; declined: number };
+};
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 const TOKEN_KEY = 'brigether_token';
@@ -57,6 +67,13 @@ const realApi = {
   cancelMeeting: (code: string) => req<any>(`/meetings/${code}/cancel`, { method: 'POST' }),
   endMeeting: (code: string) => req<any>(`/meetings/${code}/end`, { method: 'POST' }),
   reopenMeeting: (code: string) => req<any>(`/meetings/${code}/reopen`, { method: 'POST' }),
+  invitedMeetings: () => req<InvitedMeeting[]>('/meetings/invited'),
+  rsvp: (code: string, response: 'going' | 'declined') =>
+    req<{ ok: boolean; response: string }>(`/meetings/${code}/rsvp`, { method: 'POST', body: JSON.stringify({ response }) }),
+  myNotes: () => req<NoteItem[]>('/notes'),
+  getNote: (code: string) => req<Note>(`/notes/${code}`),
+  saveNote: (code: string, content: string) =>
+    req<Note>(`/notes/${code}`, { method: 'PUT', body: JSON.stringify({ content }) }),
 };
 
 // ---- Demo mode: everything lives in this browser's localStorage ----
@@ -146,6 +163,23 @@ const demoApi: typeof realApi = {
   async cancelMeeting() { return { ok: true }; },
   async endMeeting() { return { ok: true }; },
   async reopenMeeting() { return { ok: true }; },
+  async invitedMeetings() { return []; },
+  async rsvp(_code, response) { return { ok: true, response }; },
+  async myNotes() {
+    const all = ls.get<Record<string, any>>('bg:notes', {});
+    return Object.entries(all).map(([code, n]) => ({ code, title: 'Meeting ' + code, meetingDate: n.updatedAt, content: n.content, updatedAt: n.updatedAt }));
+  },
+  async getNote(code) {
+    const n = ls.get<Record<string, any>>('bg:notes', {})[code.toUpperCase()];
+    return { content: n?.content ?? '', updatedAt: n?.updatedAt ?? null };
+  },
+  async saveNote(code, content) {
+    const all = ls.get<Record<string, any>>('bg:notes', {});
+    const updatedAt = new Date().toISOString();
+    all[code.toUpperCase()] = { content, updatedAt };
+    ls.set('bg:notes', all);
+    return { content, updatedAt };
+  },
 };
 
 export const api = DEMO ? demoApi : realApi;

@@ -4,11 +4,13 @@ import { MeetingsController } from './meetings.controller';
 import { MeetingsService } from './meetings.service';
 import { LivekitService } from './livekit.service';
 import { NotificationsService } from './notifications.service';
+import { NotesController } from './notes.controller';
+import { NotesService } from './notes.service';
 
 @Module({
   imports: [AuthModule],
-  controllers: [MeetingsController],
-  providers: [MeetingsService, LivekitService, NotificationsService],
+  controllers: [MeetingsController, NotesController],
+  providers: [MeetingsService, LivekitService, NotificationsService, NotesService],
   exports: [MeetingsService],
 })
 export class MeetingsModule {}

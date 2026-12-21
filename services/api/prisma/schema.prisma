@@ -19,6 +19,7 @@ model User {
   createdAt    DateTime @default(now())
   hostedMeetings Meeting[] @relation("MeetingHost")
   memberships  WorkspaceMember[]
+  notes        MeetingNote[]
 }
 
 model Workspace {
@@ -58,6 +59,7 @@ model Meeting {
   createdAt          DateTime @default(now())
   host               User?    @relation("MeetingHost", fields: [hostId], references: [id])
   invites            MeetingInvite[]
+  notes              MeetingNote[]
   workspace          Workspace? @relation(fields: [workspaceId], references: [id])
   @@index([workspaceId, scheduledStart])
 }
@@ -67,7 +69,22 @@ model MeetingInvite {
   meetingId    String
   email        String
   inviteSentAt DateTime?
+  response     String?
+  respondedAt  DateTime?
   createdAt    DateTime  @default(now())
   meeting      Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
   @@unique([meetingId, email])
+}
+
+model MeetingNote {
+  id        String   @id @default(uuid())
+  meetingId String
+  userId    String
+  content   String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([meetingId, userId])
+  @@index([userId, updatedAt])
 }

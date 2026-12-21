@@ -10,6 +10,7 @@ import { ShareStage } from '@/components/ShareStage';
 import { PresenterPanel, HandsBar } from '@/components/PresenterPanel';
 import { PresentMenu } from '@/components/PresentMenu';
 import { PresenterStage } from '@/components/PresenterStage';
+import { NotesPanel } from '@/components/NotesPanel';
 import { api } from '@/lib/api';
 import { useLive } from '@/lib/useLive';
 import type { LivePeer } from '@/lib/useLive';
@@ -81,6 +82,8 @@ function LiveInner() {
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [ending, setEnding] = useState(false);
   const [meetingEnded, setMeetingEnded] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [title, setTitle] = useState('');
 
   const soundRef = useRef(true);
   const toastTimer = useRef<any>(null);
@@ -161,6 +164,11 @@ function LiveInner() {
   }, [hint]);
 
   useEffect(() => { if (isHost && soundRef.current) sounds.join(); }, [isHost]);
+
+  useEffect(() => {
+    if (!code) return;
+    api.getMeeting(code).then((m) => setTitle(m?.title ?? '')).catch(() => {});
+  }, [code]);
 
   /* Removed or turned away: check whether the host ended the meeting for everyone. */
   useEffect(() => {
@@ -415,6 +423,10 @@ function LiveInner() {
             className="bg-white/10 hover:bg-white/20 w-9 h-9 rounded-full grid place-items-center">
             <Icon name={soundOn ? 'bell' : 'bellOff'} className="w-4 h-4" />
           </button>
+          <button onClick={() => setNotesOpen(!notesOpen)} aria-pressed={notesOpen} aria-label="My notes" title="My notes"
+            className={`px-3 py-2 rounded-full inline-flex items-center gap-2 font-medium ${notesOpen ? 'bg-brand text-ink' : 'bg-white/10 hover:bg-white/20'}`}>
+            <Icon name="note" className="w-4 h-4" /> <span className="hidden sm:inline">Notes</span>
+          </button>
           <button onClick={copyInvite} className="bg-white/10 hover:bg-white/20 px-3 py-2 rounded-full inline-flex items-center gap-2 font-medium">
             <Icon name={copied ? 'check' : 'copy'} className="w-4 h-4" /> <span className="hidden sm:inline">{copied ? 'Copied' : 'Invite'}</span>
           </button>
@@ -565,6 +577,8 @@ function LiveInner() {
         />,
         pip.win.document.body,
       )}
+
+      {notesOpen && <NotesPanel code={code} title={title} onClose={() => setNotesOpen(false)} />}
 
       <ChatOverlay messages={messages} lifted={composerOpen || (sharing && full && !!slides)} />
       {composerOpen && <ChatComposer onSend={live.sendChat} onShowAll={() => setHistoryOpen(true)} />}

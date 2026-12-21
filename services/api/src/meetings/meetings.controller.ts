@@ -2,7 +2,7 @@ import { Controller, Get, Post, Param, Body, Req, UseGuards } from '@nestjs/comm
 import { JwtGuard } from '../auth/jwt.guard';
 import { MeetingsService } from './meetings.service';
 import { LivekitService } from './livekit.service';
-import { CreateMeetingDto } from './dto';
+import { CreateMeetingDto, RsvpDto } from './dto';
 
 @Controller('meetings')
 export class MeetingsController {
@@ -18,6 +18,13 @@ export class MeetingsController {
   @Get('mine')
   mine(@Req() req: any) {
     return this.meetingsService.listForHost(req.user.id);
+  }
+
+  // Must stay above ':code' so "invited" is not read as a meeting code.
+  @UseGuards(JwtGuard)
+  @Get('invited')
+  invited(@Req() req: any) {
+    return this.meetingsService.invitedFor(req.user.id);
   }
 
   @Get(':code')
@@ -43,6 +50,12 @@ export class MeetingsController {
   @Post(':code/reopen')
   reopen(@Req() req: any, @Param('code') code: string) {
     return this.meetingsService.reopen(code, req.user.id);
+  }
+
+  @UseGuards(JwtGuard)
+  @Post(':code/rsvp')
+  rsvp(@Req() req: any, @Param('code') code: string, @Body() dto: RsvpDto) {
+    return this.meetingsService.rsvp(code, req.user.id, dto.response);
   }
 
   @UseGuards(JwtGuard)

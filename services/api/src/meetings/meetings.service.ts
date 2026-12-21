@@ -67,8 +67,64 @@ export class MeetingsService {
       where: { hostId },
       orderBy: { createdAt: 'desc' },
       take: 50,
-      include: { invites: { select: { email: true } } },
+      include: { invites: { select: { email: true, response: true } } },
     });
+  }
+
+  /** Meetings other people invited this user to (matched by their account email). */
+  async invitedFor(userId: string) {
+    const me = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+    if (!me) return [];
+    const email = me.email.toLowerCase();
+    const invites = await this.prisma.meetingInvite.findMany({
+      where: {
+        email,
+        meeting: { status: { in: ['scheduled', 'live'] }, NOT: { hostId: userId } },
+      },
+      include: {
+        meeting: {
+          include: {
+            host: { select: { displayName: true } },
+            invites: { select: { response: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+    return invites.map(({ meeting: m, response }: any) => ({
+      id: m.id,
+      code: m.code,
+      title: m.title,
+      status: m.status,
+      scheduledStart: m.scheduledStart,
+      scheduledEnd: m.scheduledEnd,
+      timezone: m.timezone,
+      hostName: m.host?.displayName ?? 'Someone',
+      myResponse: response,
+      counts: {
+        invited: m.invites.length,
+        going: m.invites.filter((i: { response: string | null }) => i.response === 'going').length,
+        declined: m.invites.filter((i: { response: string | null }) => i.response === 'declined').length,
+      },
+    }));
+  }
+
+  /** An invited person answers Going / Can't go. */
+  async rsvp(code: string, userId: string, response: 'going' | 'declined') {
+    const me = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+    const m = await this.byCode(code);
+    const invite = me
+      ? await this.prisma.meetingInvite.findUnique({
+          where: { meetingId_email: { meetingId: m.id, email: me.email.toLowerCase() } },
+        })
+      : null;
+    if (!invite) throw new ForbiddenException('You were not invited to this meeting');
+    await this.prisma.meetingInvite.update({
+      where: { id: invite.id },
+      data: { response, respondedAt: new Date() },
+    });
+    return { ok: true, response };
   }
 
   /** Host ends the meeting for everyone. */

@@ -11,6 +11,7 @@ const TABS = [
   { href: '/dashboard', label: 'Home', icon: 'home' },
   { href: '/create', label: 'Create', icon: 'plus' },
   { href: '/join', label: 'Join', icon: 'join' },
+  { href: '/notes', label: 'Notes', icon: 'note' },
   { href: '/settings', label: 'Settings', icon: 'settings' },
 ];
 
@@ -72,30 +73,34 @@ export function AppShell({ children, name }: { children: React.ReactNode; name?:
 
       <header className="sticky top-0 z-30 px-3 pt-3 sm:pt-4">
         <nav aria-label="Main"
-          className="max-w-3xl mx-auto bg-white/90 backdrop-blur border border-ink/10 shadow-lg shadow-ink/5 rounded-full pl-1.5 pr-1.5 py-1.5 flex items-center gap-1">
-          {!onHome && (
-            <button onClick={back} aria-label="Go back" title="Back"
-              className="w-10 h-10 rounded-full grid place-items-center hover:bg-sand transition shrink-0">
-              <Icon name="back" className="w-5 h-5" />
-            </button>
-          )}
-          <Link href="/dashboard" aria-label="Brigether home" className={`shrink-0 ${onHome ? 'pl-1.5' : ''}`}>
-            <Logo size="w-8 h-8" text />
-          </Link>
+          className="max-w-5xl mx-auto bg-white/90 backdrop-blur border border-ink/10 shadow-lg shadow-ink/5 rounded-full p-1.5 flex items-center gap-1 sm:grid sm:grid-cols-[1fr_auto_1fr]">
+          {/* left: back + logo */}
+          <div className="flex items-center gap-1 min-w-0">
+            {!onHome && (
+              <button onClick={back} aria-label="Go back" title="Back"
+                className="w-10 h-10 rounded-full grid place-items-center hover:bg-sand transition shrink-0">
+                <Icon name="back" className="w-5 h-5" />
+              </button>
+            )}
+            <Link href="/dashboard" aria-label="Brigether home" className={`shrink-0 ${onHome ? 'pl-1.5' : ''}`}>
+              <Logo size="w-8 h-8" text />
+            </Link>
+          </div>
 
-          <span className="flex-1" />
-
-          {/* Tabs in the top bar on larger screens */}
-          <div className="hidden sm:flex items-center gap-1">
-            {TABS.slice(0, 3).map((t) => (
-              <Link key={t.href} href={t.href}
-                className={`px-4 py-2.5 rounded-full text-sm font-semibold transition ${active(t.href) ? 'bg-ink text-white' : 'text-ink/70 hover:bg-sand'}`}>
-                {t.label}
+          {/* centre: sections (computers and tablets) */}
+          <div className="hidden sm:flex items-center justify-center gap-1 bg-sand/70 rounded-full p-1">
+            {TABS.slice(0, 4).map((t) => (
+              <Link key={t.href} href={t.href} aria-current={active(t.href) ? 'page' : undefined}
+                className={`px-4 py-2 rounded-full text-sm font-semibold transition inline-flex items-center gap-1.5 ${active(t.href) ? 'bg-ink text-white shadow' : 'text-ink/70 hover:bg-white'}`}>
+                <Icon name={t.icon} className="w-4 h-4" /> {t.label}
               </Link>
             ))}
           </div>
 
-          {name && <AccountMenu name={name} />}
+          {/* right: account */}
+          <div className="flex items-center justify-end flex-1 sm:flex-none">
+            {name && <AccountMenu name={name} />}
+          </div>
         </nav>
       </header>
 
@@ -104,13 +109,13 @@ export function AppShell({ children, name }: { children: React.ReactNode; name?:
       {/* Bottom tab bar on phones */}
       <nav aria-label="Sections"
         className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-ink/10 pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {TABS.map((t) => {
             const on = active(t.href);
             return (
               <Link key={t.href} href={t.href} aria-current={on ? 'page' : undefined}
                 className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold transition ${on ? 'text-ink' : 'text-ink/50'}`}>
-                <span className={`w-12 h-7 rounded-full grid place-items-center ${on ? 'bg-brand/20' : ''}`}>
+                <span className={`w-11 h-7 rounded-full grid place-items-center ${on ? 'bg-brand/20' : ''}`}>
                   <Icon name={t.icon} className="w-5 h-5" />
                 </span>
                 {t.label}

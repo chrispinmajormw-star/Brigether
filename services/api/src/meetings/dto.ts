@@ -1,5 +1,5 @@
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsISO8601, IsOptional, IsString, MaxLength, MinLength,
+  ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsISO8601, IsOptional, IsString, MaxLength, MinLength,
 } from 'class-validator';
 
 export class CreateMeetingDto {
@@ -33,4 +33,15 @@ export class CreateMeetingDto {
   @ArrayMaxSize(50)
   @IsEmail({}, { each: true })
   invitees?: string[];
+}
+
+export class RsvpDto {
+  @IsIn(['going', 'declined'])
+  response!: 'going' | 'declined';
+}
+
+export class NoteDto {
+  @IsString()
+  @MaxLength(20000)
+  content!: string;
 }

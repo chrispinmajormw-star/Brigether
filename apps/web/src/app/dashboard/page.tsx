@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import type { InvitedMeeting } from '@/lib/api';
 import { useAuth } from '@/lib/useAuth';
 import { AppShell } from '@/components/AppShell';
 import { Door } from '@/components/Door';
@@ -38,13 +39,17 @@ export default function DashboardPage() {
   const { user, loading } = useAuth(true);
   const router = useRouter();
   const [meetings, setMeetings] = useState<any[]>([]);
+  const [invited, setInvited] = useState<InvitedMeeting[]>([]);
+  const [answering, setAnswering] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [, setTick] = useState(0);
 
   useEffect(() => {
-    if (user) api.myMeetings().then(setMeetings).catch(() => {});
+    if (!user) return;
+    api.myMeetings().then(setMeetings).catch(() => {});
+    api.invitedMeetings().then(setInvited).catch(() => {});
   }, [user]);
 
   /* Refresh "starts in" labels every minute. */
@@ -89,13 +94,36 @@ export default function DashboardPage() {
     }
   }
 
+  async function answer(m: InvitedMeeting, response: 'going' | 'declined') {
+    setAnswering(m.code);
+    try {
+      await api.rsvp(m.code, response);
+      setInvited((list) => list.map((x) => {
+        if (x.code !== m.code) return x;
+        const counts = { ...x.counts };
+        if (x.myResponse === 'going') counts.going--;
+        if (x.myResponse === 'declined') counts.declined--;
+        if (response === 'going') counts.going++; else counts.declined++;
+        return { ...x, myResponse: response, counts };
+      }));
+    } catch (err: any) {
+      alert(err.message ?? 'Could not save your answer');
+    } finally {
+      setAnswering(null);
+    }
+  }
+
   if (loading) return <AppShell><p className="text-ink/50">Loading...</p></AppShell>;
 
   const now = Date.now();
-  const upcoming = meetings
-    .filter((m) => m.status === 'scheduled' && m.scheduledStart && endOf(m) > now)
-    .sort((a, b) => startOf(a) - startOf(b));
-  const recent = meetings.filter((m) => !upcoming.includes(m)).slice(0, 10);
+  const hosted = meetings.filter((m) => m.status === 'scheduled' && m.scheduledStart && endOf(m) > now);
+  const recent = meetings.filter((m) => !hosted.includes(m)).slice(0, 10);
+  const invitedSoon = invited.filter((m) => !m.scheduledStart || endOf(m) > now);
+  const sortKey = (m: any) => (m.scheduledStart ? startOf(m) : 0); // happening-now invites first
+  const upcoming: ({ kind: 'host'; m: any } | { kind: 'invited'; m: InvitedMeeting })[] = [
+    ...hosted.map((m) => ({ kind: 'host' as const, m })),
+    ...invitedSoon.map((m) => ({ kind: 'invited' as const, m })),
+  ].sort((a, b) => sortKey(a.m) - sortKey(b.m));
 
   const roundBtn = 'w-10 h-10 rounded-full bg-sand grid place-items-center hover:bg-ink hover:text-white transition';
 
@@ -114,32 +142,61 @@ export default function DashboardPage() {
         <section className="mt-14 text-left max-w-md mx-auto" aria-labelledby="h-upcoming">
           <h2 id="h-upcoming" className="text-center text-sm font-bold uppercase tracking-widest text-ink/40 mb-4">Upcoming</h2>
           <ul className="space-y-2">
-            {upcoming.map((m) => {
-              const w = whenText(m);
-              const invited = m.invites?.length ?? 0;
+            {upcoming.map((item) => {
+              const m: any = item.m;
+              const w = m.scheduledStart ? whenText(m) : { main: 'Started without a set time', hint: 'Happening now' };
+              const responses = item.kind === 'host'
+                ? {
+                    invited: m.invites?.length ?? 0,
+                    going: (m.invites ?? []).filter((i: any) => i.response === 'going').length,
+                    declined: (m.invites ?? []).filter((i: any) => i.response === 'declined').length,
+                  }
+                : m.counts;
               return (
-                <li key={m.id} className="bg-white border border-ink/10 rounded-2xl p-3 pl-4">
+                <li key={`${item.kind}-${m.id}`} className={`bg-white border rounded-2xl p-3 pl-4 ${item.kind === 'invited' ? 'border-brand/40' : 'border-ink/10'}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
+                      {item.kind === 'invited' && (
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-brand-dark">Invited by {m.hostName}</p>
+                      )}
                       <p className="font-semibold truncate">{m.title}</p>
                       <p className="text-sm">{w.main}</p>
                       <p className="text-xs text-ink/50 mt-0.5">
                         <span className={w.hint === 'Happening now' ? 'text-brand-dark font-semibold' : ''}>{w.hint}</span>
-                        {invited > 0 && <> · {invited} invited</>}
-                        <span className="font-mono tracking-widest"> · {m.code}</span>
+                        {responses.invited > 0 && (
+                          <> · {responses.going} going{responses.declined > 0 ? `, ${responses.declined} can't` : ''} of {responses.invited}</>
+                        )}
                       </p>
                     </div>
                     <div className="flex gap-2 shrink-0">
                       <button onClick={() => copyLink(m.code)} aria-label="Copy invite link" title="Copy invite link" className={roundBtn}>
                         <Icon name={copied === m.code ? 'check' : 'copy'} className="w-4 h-4" />
                       </button>
-                      <button onClick={() => router.push(`/meeting/lobby?code=${m.code}`)} className="btn-primary !py-2 !px-5 text-sm">Start</button>
+                      <button onClick={() => router.push(`/meeting/lobby?code=${m.code}`)} className="btn-primary !py-2 !px-5 text-sm">
+                        {item.kind === 'host' ? 'Start' : 'Join'}
+                      </button>
                     </div>
                   </div>
-                  <button onClick={() => cancelMeeting(m)} disabled={cancelling === m.code}
-                    className="mt-2 text-xs font-semibold text-danger underline disabled:opacity-50">
-                    {cancelling === m.code ? 'Cancelling...' : 'Cancel meeting'}
-                  </button>
+
+                  {item.kind === 'host' ? (
+                    <button onClick={() => cancelMeeting(m)} disabled={cancelling === m.code}
+                      className="mt-2 text-xs font-semibold text-danger underline disabled:opacity-50">
+                      {cancelling === m.code ? 'Cancelling...' : 'Cancel meeting'}
+                    </button>
+                  ) : (
+                    <div className="mt-2 flex items-center gap-2" role="group" aria-label="Will you attend?">
+                      <span className="text-xs text-ink/55 mr-1">Will you attend?</span>
+                      {(['going', 'declined'] as const).map((r) => {
+                        const on = m.myResponse === r;
+                        return (
+                          <button key={r} onClick={() => answer(m, r)} disabled={answering === m.code} aria-pressed={on}
+                            className={`h-8 px-3 rounded-full text-xs font-semibold transition disabled:opacity-50 ${on ? (r === 'going' ? 'bg-forest text-white' : 'bg-danger text-white') : 'bg-sand hover:bg-ink/10'}`}>
+                            {r === 'going' ? (on ? '✓ Going' : 'Going') : (on ? "✓ Can't go" : "Can't go")}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </li>
               );
             })}

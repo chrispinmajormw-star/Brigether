@@ -19,6 +19,8 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Account details:</strong> your name, email address and password. We store your password only as a secure one-way hash; we can never see it.</li>
         <li><strong>Meetings you create:</strong> the meeting name, code, scheduled time, time zone, and the email addresses of people you invite.</li>
+        <li><strong>Invitation answers:</strong> whether you said you are going to a meeting you were invited to. The host and other invitees see how many people are going.</li>
+        <li><strong>Your meeting notes:</strong> notes you write in a meeting are private to you and saved with your account. Guests&rsquo; notes stay in their own browser.</li>
         <li><strong>Guest name:</strong> if you join without an account, the display name you type is shared with the people in that meeting.</li>
         <li><strong>Technical information:</strong> your IP address, browser and device type are processed by our service providers to deliver the service and keep it secure.</li>
         <li><strong>On your device:</strong> we keep your sign-in token and your settings (such as low-data mode and sounds) in your browser&rsquo;s local storage. We do not use advertising or tracking cookies.</li>
