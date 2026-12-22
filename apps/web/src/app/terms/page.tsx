@@ -1,14 +1,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { LegalPage } from '@/components/LegalPage';
+import { LegalPage, type Highlight } from '@/components/LegalPage';
 
 export const metadata: Metadata = { title: 'Terms of Use · Brigether' };
 
 const CONTACT = 'estemsolmw@yahoo.com';
 
+const SHORT: Highlight[] = [
+  { icon: 'user', title: 'Ages 13 and up', text: 'Under the age of majority? Ask a parent or guardian.' },
+  { icon: 'users', title: 'Be respectful', text: 'No harassment, hate, spam or illegal content.' },
+  { icon: 'record', title: 'Record only with consent', text: 'Recordings stay on the host\u2019s device.' },
+  { icon: 'file', title: 'Your content stays yours', text: 'We only carry it to the people in your meeting.' },
+];
+
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Use" updated="21 December 2026">
+    <LegalPage title="Terms of Use" updated="21 December 2026" highlights={SHORT}>
       <p>
         These terms apply when you use Brigether, the video meeting service run by <strong>estemsol</strong>, on the web
         or in the Brigether app. By creating an account or joining a meeting, you agree to them. Please also read our{' '}

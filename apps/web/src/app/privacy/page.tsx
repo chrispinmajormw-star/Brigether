@@ -1,13 +1,20 @@
 import type { Metadata } from 'next';
-import { LegalPage } from '@/components/LegalPage';
+import { LegalPage, type Highlight } from '@/components/LegalPage';
 
 export const metadata: Metadata = { title: 'Privacy Policy · Brigether' };
 
 const CONTACT = 'estemsolmw@yahoo.com';
 
+const SHORT: Highlight[] = [
+  { icon: 'ban', title: 'We never sell your data', text: 'No advertising, no tracking cookies.' },
+  { icon: 'record', title: 'No recordings on our servers', text: 'Chat is not saved after a meeting ends.' },
+  { icon: 'lock', title: 'Your notes are private', text: 'Only you can see the notes you write.' },
+  { icon: 'trash', title: 'Delete everything any time', text: 'In Settings, Account and data.' },
+];
+
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="21 December 2026">
+    <LegalPage title="Privacy Policy" updated="22 December 2026" highlights={SHORT}>
       <p>
         Brigether is a video meeting service run by <strong>estemsol</strong> (&ldquo;we&rdquo;, &ldquo;us&rdquo;).
         This policy explains what information we collect when you use Brigether on the web or in the Brigether app,
@@ -70,14 +77,16 @@ export default function PrivacyPage() {
         <li><strong>Cloudflare</strong>: issues secure meeting access tokens.</li>
         <li><strong>GitHub Pages</strong>: hosts the Brigether website.</li>
         <li><strong>Resend</strong>: sends invitation and reminder emails.</li>
+        <li><strong>Sentry</strong>: receives technical error reports (what went wrong and on which page, browser and device type) so we can fix problems. Reports do not include your messages, audio, video or notes.</li>
+        <li><strong>GitHub Actions</strong>: makes weekly encrypted backups of the database.</li>
       </ul>
       <p>Because these providers operate outside Malawi, your information may be transferred to and processed in other countries.</p>
 
       <h2>7. How long we keep it</h2>
       <p>
         We keep your account and meetings until you delete them. When you delete your account, we immediately delete
-        your profile, the meetings you created and invitations sent to your email address. Copies may remain in our
-        providers&rsquo; backups for a short period before they are overwritten.
+        your profile, the meetings you created and invitations sent to your email address. Copies may remain in encrypted
+        backups for up to 90 days before they are deleted.
       </p>
 
       <h2>8. Your choices and rights</h2>
