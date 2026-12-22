@@ -162,10 +162,10 @@ export function PollPanel({
 }
 
 /* Pop-up for participants when a poll starts and the poll panel is closed. */
-export function PollPopup({ poll, onVote, onOpen }: { poll: PollView; onVote: (i: number) => void; onOpen: () => void }) {
+export function PollPopup({ poll, onVote, onOpen, docked }: { poll: PollView; onVote: (i: number) => void; onOpen: () => void; docked?: boolean }) {
   const t = useT();
   return (
-    <div className="fixed bottom-[5.25rem] sm:bottom-28 inset-x-0 z-30 flex justify-center px-3 pointer-events-none">
+    <div className={`fixed bottom-[5.25rem] sm:bottom-28 inset-x-0 z-30 flex justify-center px-3 pointer-events-none ${docked ? 'lg:pr-[24.5rem]' : ''}`}>
       <div role="dialog" aria-label={t('Poll')} className="pointer-events-auto bg-white text-ink rounded-3xl shadow-2xl p-4 w-full max-w-sm space-y-3">
         <p className="text-[11px] font-bold uppercase tracking-wider text-brand-dark inline-flex items-center gap-1.5"><Icon name="poll" className="w-3.5 h-3.5" /> {t('Poll')}</p>
         <p className="font-semibold">{poll.question}</p>
