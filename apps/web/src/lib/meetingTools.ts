@@ -45,7 +45,8 @@ export function useMeetingTools(opts: {
   myId: string;
   myName: string;
   send: (msg: any) => void;
-  onEvent?: (text: string) => void;
+  /** English text (translated by the page) with optional {placeholders}. */
+  onEvent?: (text: string, vars?: Record<string, string>) => void;
 }) {
   const { isHost, myId, myName, send } = opts;
   const [poll, setPoll] = useState<PollView | null>(null);
@@ -168,7 +169,7 @@ export function useMeetingTools(opts: {
       case 't:poll':
         if (!from.host || !m.poll) return;
         setPoll({ id: String(m.poll.id), question: String(m.poll.question), options: (m.poll.options ?? []).map(String), open: true });
-        c.onEvent?.(`${from.name} started a poll`);
+        c.onEvent?.('{name} started a poll', { name: from.name });
         return;
       case 't:vote': {
         const p = c.poll;
@@ -218,7 +219,7 @@ export function useMeetingTools(opts: {
       case 't:rec':
         if (!from.host) return;
         setRecordingBy(m.on ? String(m.name || from.name) : null);
-        c.onEvent?.(m.on ? `${m.name || from.name} started recording` : 'Recording stopped');
+        c.onEvent?.(m.on ? '{name} started recording' : 'Recording stopped', { name: String(m.name || from.name) });
         return;
       case 't:agenda':
         if (!from.host || !Array.isArray(m.items)) return;

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { hasStoredSession } from '@/lib/session';
 import { Icon } from './Icons';
+import { useT } from '@/lib/i18n';
 
 type Mode = 'loading' | 'account' | 'device';
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -26,6 +27,7 @@ function stamp() {
 
 /* Private notes during a meeting. Signed-in people's notes are saved to their account; guests' stay on this device. */
 export function NotesPanel({ code, title, onClose }: { code: string; title?: string; onClose: () => void }) {
+  const t = useT();
   const [mode, setMode] = useState<Mode>('loading');
   const [text, setText] = useState('');
   const [save, setSave] = useState<SaveState>('idle');
@@ -88,23 +90,23 @@ export function NotesPanel({ code, title, onClose }: { code: string; title?: str
     });
   }
 
-  const status =
+  const status = t(
     mode === 'loading' ? 'Loading...'
     : save === 'saving' ? 'Saving...'
     : save === 'error' ? 'Not saved. Check your connection.'
     : mode === 'device' ? 'Saved on this device'
     : save === 'saved' ? 'Saved to your account'
-    : 'Private to you';
+    : 'Private to you');
 
   return (
-    <aside aria-label="My notes"
+    <aside aria-label={t('My notes')}
       className="fixed z-40 bg-white text-ink shadow-2xl flex flex-col inset-x-0 bottom-0 top-16 rounded-t-3xl sm:inset-x-auto sm:right-4 sm:top-20 sm:bottom-28 sm:w-[22rem] sm:rounded-3xl">
       <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
         <div className="min-w-0">
-          <h2 className="font-bold inline-flex items-center gap-2"><Icon name="note" className="w-4 h-4" /> My notes</h2>
+          <h2 className="font-bold inline-flex items-center gap-2"><Icon name="note" className="w-4 h-4" /> {t('My notes')}</h2>
           <p className={`text-xs ${save === 'error' ? 'text-danger' : 'text-ink/50'}`} role="status">{status}</p>
         </div>
-        <button onClick={onClose} aria-label="Close notes" className="w-9 h-9 rounded-full hover:bg-sand grid place-items-center shrink-0">
+        <button onClick={onClose} aria-label={t('Close')} className="w-9 h-9 rounded-full hover:bg-sand grid place-items-center shrink-0">
           <Icon name="x" className="w-4 h-4" />
         </button>
       </div>
@@ -114,24 +116,24 @@ export function NotesPanel({ code, title, onClose }: { code: string; title?: str
         value={text}
         onChange={(e) => change(e.target.value)}
         disabled={mode === 'loading'}
-        placeholder={'Write anything you want to remember: decisions, action points, ideas...\n\nOnly you can see these notes.'}
+        placeholder={t('Write anything you want to remember: decisions, action points, ideas...\n\nOnly you can see these notes.')}
         className="flex-1 mx-4 p-3 rounded-2xl bg-sand/60 border border-ink/10 resize-none text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand"
       />
 
       {mode === 'device' && (
         <p className="mx-4 mt-2 text-xs text-ink/55">
-          You are not signed in, so these notes stay in this browser. Create an account to keep notes from every meeting.
+          {t('You are not signed in, so these notes stay in this browser. Create an account to keep notes from every meeting.')}
         </p>
       )}
 
       <div className="flex gap-2 p-4">
         <button onClick={addTime} disabled={mode === 'loading'}
           className="flex-1 h-10 rounded-full bg-sand hover:bg-ink/10 text-sm font-semibold inline-flex items-center justify-center gap-1.5">
-          <Icon name="clock" className="w-4 h-4" /> Add time
+          <Icon name="clock" className="w-4 h-4" /> {t('Add time')}
         </button>
         <button onClick={() => downloadText(`${title || 'Brigether meeting'} ${code} notes.txt`, text)} disabled={!text}
           className="flex-1 h-10 rounded-full bg-sand hover:bg-ink/10 text-sm font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-40">
-          <Icon name="download" className="w-4 h-4" /> Download
+          <Icon name="download" className="w-4 h-4" /> {t('Download')}
         </button>
       </div>
     </aside>

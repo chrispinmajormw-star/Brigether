@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icons';
+import { useT } from '@/lib/i18n';
 
 export function formatBytes(n: number) {
   if (n < 1024 * 1024) return `${Math.max(0, Math.round(n / 1024))} KB`;
@@ -23,6 +24,7 @@ export function DataMeter({
   quality: string; audioOnly: boolean; onAudioOnly: (on: boolean) => void;
   autoAudio: boolean; onAutoAudio: (on: boolean) => void;
 }) {
+  const t = useT();
   const [usage, setUsage] = useState({ sent: 0, received: 0 });
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -48,29 +50,29 @@ export function DataMeter({
 
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Data used: ${formatBytes(total)}`} title="Data used in this call"
+      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={t('Data used: {amount}', { amount: formatBytes(total) })} title={t('Data used in this call')}
         className={`px-2.5 py-1.5 rounded-full inline-flex items-center gap-1.5 font-medium tabular-nums ${audioOnly ? 'bg-brand/25 text-brand' : 'bg-white/10 hover:bg-white/20'}`}>
         <Icon name="signal" className={`w-4 h-4 ${q.tone}`} />
         <span>{formatBytes(total)}</span>
       </button>
       {open && (
         <div className="absolute right-0 sm:left-1/2 sm:-translate-x-1/2 sm:right-auto mt-2 w-72 bg-white text-ink rounded-3xl shadow-2xl p-4 z-50 space-y-3 text-left">
-          <p className="font-bold">Data used in this call</p>
-          <div className={row}><span className="text-ink/60">Downloaded</span><span className="font-semibold tabular-nums">{formatBytes(usage.received)}</span></div>
-          <div className={row}><span className="text-ink/60">Uploaded</span><span className="font-semibold tabular-nums">{formatBytes(usage.sent)}</span></div>
-          <div className={row}><span className="text-ink/60">Connection</span><span className="font-semibold">{q.label}</span></div>
+          <p className="font-bold">{t('Data used in this call')}</p>
+          <div className={row}><span className="text-ink/60">{t('Downloaded')}</span><span className="font-semibold tabular-nums">{formatBytes(usage.received)}</span></div>
+          <div className={row}><span className="text-ink/60">{t('Uploaded')}</span><span className="font-semibold tabular-nums">{formatBytes(usage.sent)}</span></div>
+          <div className={row}><span className="text-ink/60">{t('Connection')}</span><span className="font-semibold">{t(q.label)}</span></div>
           <div className="h-px bg-ink/10" />
           <label className="flex items-start justify-between gap-3 cursor-pointer">
             <span>
-              <span className="block text-sm font-semibold">Audio only</span>
-              <span className="block text-xs text-ink/55">Stops video, saves most of your data. Shared screens still show.</span>
+              <span className="block text-sm font-semibold">{t('Audio only')}</span>
+              <span className="block text-xs text-ink/55">{t('Stops video, saves most of your data. Shared screens still show.')}</span>
             </span>
             <input type="checkbox" className="mt-1 w-5 h-5 accent-orange-600 shrink-0" checked={audioOnly} onChange={(e) => onAudioOnly(e.target.checked)} />
           </label>
           <label className="flex items-start justify-between gap-3 cursor-pointer">
             <span>
-              <span className="block text-sm font-semibold">Switch automatically</span>
-              <span className="block text-xs text-ink/55">Go audio only when my connection gets weak.</span>
+              <span className="block text-sm font-semibold">{t('Switch automatically')}</span>
+              <span className="block text-xs text-ink/55">{t('Go audio only when my connection gets weak.')}</span>
             </span>
             <input type="checkbox" className="mt-1 w-5 h-5 accent-orange-600 shrink-0" checked={autoAudio} onChange={(e) => onAutoAudio(e.target.checked)} />
           </label>

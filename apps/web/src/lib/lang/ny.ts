@@ -537,4 +537,524 @@ export const ny: Record<string, string> = {
     "Mumsonkhano, dinani Zolemba pamwamba kuti mulembe zimene mukufuna kukumbukira. Zidzaonekera pano.",
   "No notes match \"{q}\".":
     "Palibe zolemba zofanana ndi \"{q}\".",
+  "Hand raised":
+    "Wakweza dzanja",
+  "{name} joined":
+    "{name} walowa",
+  "{name} made you a co-host. Reconnecting...":
+    "{name} wakupangani wothandizira mtsogoleri. Tikulumikizanso...",
+  "{name} left":
+    "{name} watuluka",
+  "{name} is waiting to join":
+    "{name} akudikira kulowa",
+  "{name} raised a hand":
+    "{name} wakweza dzanja",
+  "{name} started presenting":
+    "{name} wayamba kuonetsa",
+  "{name} stopped presenting":
+    "{name} wasiya kuonetsa",
+  "The host muted your microphone":
+    "Mtsogoleri watontholetsa maikolofoni yanu",
+  "Audio only: video paused to save data":
+    "Mawu okha: kanema yaimitsidwa kuti musunge deta",
+  "Video is back on":
+    "Kanema yabwerera",
+  "Weak connection: switched to audio only to keep you talking. Tap the data meter to turn video back on.":
+    "Intaneti ndi yofooka: tasinthira ku mawu okha kuti mupitirize kulankhula. Dinani choyezera deta kuti muyatsenso kanema.",
+  "Choose \"This tab\" and turn on \"Share tab audio\" so everyone is recorded.":
+    "Sankhani \"This tab\" ndipo yatsani \"Share tab audio\" kuti aliyense ajambulidwe.",
+  "Recording saved to your Downloads":
+    "Zojambulidwa zasungidwa mu Downloads yanu",
+  "Recording stopped. Nothing was captured.":
+    "Kujambula kwaima. Palibe chimene chajambulidwa.",
+  "Recording did not start. You can try again.":
+    "Kujambula sikunayambe. Mutha kuyesanso.",
+  "Captions are on for everyone":
+    "Mawu olembedwa ayatsidwa kwa aliyense",
+  "Captions are on. Your browser cannot caption your own speech; use Chrome or Edge.":
+    "Mawu olembedwa ayatsidwa. Msakatuli wanu sangalembe mawu anu; gwiritsani ntchito Chrome kapena Edge.",
+  "Captions are off":
+    "Mawu olembedwa azimitsidwa",
+  "You":
+    "Inu",
+  "Opening your document...":
+    "Tikutsegula chikalata chanu...",
+  "Could not start presenting. Try again.":
+    "Sitinathe kuyamba kuonetsa. Yesaninso.",
+  "Could not open that file.":
+    "Sitinathe kutsegula fayiloyo.",
+  "Could not open those pictures. Choose image files.":
+    "Sitinathe kutsegula zithunzizo. Sankhani mafayilo a zithunzi.",
+  "Your own camera is off while you show the rear camera.":
+    "Kamera yanu yazimitsidwa pamene mukuonetsa ndi kamera yakumbuyo.",
+  "Could not open the camera. Allow camera access and try again.":
+    "Sitinathe kutsegula kamera. Lolezani kamera ndipo yesaninso.",
+  "Muted {name}":
+    "Mwatontholetsa {name}",
+  "Everyone was muted":
+    "Aliyense watontholetsedwa",
+  "Make {name} a co-host? They will be able to let people in, mute or remove people, and run polls in this meeting.":
+    "Mupange {name} kukhala wothandizira mtsogoleri? Azitha kulowetsa anthu, kutontholetsa kapena kuchotsa anthu, ndi kuyendetsa mavoti mumsonkhanowu.",
+  "{name} is becoming a co-host":
+    "{name} akukhala wothandizira mtsogoleri",
+  "Remove {name} from the meeting?":
+    "Muchotse {name} mumsonkhano?",
+  "Could not open the floating panel in this browser.":
+    "Sitinathe kutsegula zenera loyandama mu msakatuli uwu.",
+  "photos":
+    "zithunzi",
+  "your camera":
+    "kamera yanu",
+  "your screen":
+    "sikirini yanu",
+  "your entire screen":
+    "sikirini yanu yonse",
+  "a window":
+    "zenera limodzi",
+  "a browser tab":
+    "tabu ya msakatuli",
+  "Make {name} a co-host":
+    "Pangani {name} kukhala wothandizira mtsogoleri",
+  "Remove {name} from the meeting":
+    "Chotsani {name} mumsonkhano",
+  "Remove {name}":
+    "Chotsani {name}",
+  "{name} is presenting":
+    "{name} akuonetsa",
+  "Stop presenting":
+    "Siyani kuonetsa",
+  "Present":
+    "Onetsani",
+  "{n} in the meeting":
+    "{n} ali mumsonkhano",
+  "Presenting":
+    "Akuonetsa",
+  "Low-data":
+    "Deta yochepa",
+  "Mute notification sounds":
+    "Zimitsani mawu odziwitsa",
+  "Turn on notification sounds":
+    "Yatsani mawu odziwitsa",
+  "{name} is recording this meeting":
+    "{name} akujambula msonkhanowu",
+  "Meeting tools":
+    "Zida za msonkhano",
+  "Polls, Q&A and recording":
+    "Mavoti, mafunso ndi kujambula",
+  "Tools":
+    "Zida",
+  "Invite":
+    "Itanani",
+  "Your mic and camera are off. Use the buttons below to turn them on.":
+    "Maikolofoni ndi kamera yanu zazimitsidwa. Gwiritsani ntchito mabatani ali pansipa kuti muziyatse.",
+  "Dismiss":
+    "Chotsani",
+  "Tap to turn on sound":
+    "Dinani kuti muyatse mawu",
+  "The connection was lost. Check your internet connection and reload the page.":
+    "Kulumikizana kwatha. Onani intaneti yanu ndipo tsegulaninso tsambali.",
+  "Full view":
+    "Onani mokwanira",
+  "Presenting {what}":
+    "Mukuonetsa {what}",
+  "Loading their screen...":
+    "Tikutsegula sikirini yawo...",
+  "Waiting for others. Share this code to invite them:":
+    "Tikudikira ena. Gawani nambala iyi kuti muwaitane:",
+  "Polls":
+    "Mavoti",
+  "Ask a question, everyone taps an answer":
+    "Funsani funso, aliyense adina yankho",
+  "A poll is open: answer it":
+    "Pali voti: yankhani",
+  "See the current poll":
+    "Onani voti yomwe ilipo",
+  "Q&A":
+    "Mafunso",
+  "Ask questions and vote for the best ones":
+    "Funsani mafunso ndipo votani abwino kwambiri",
+  "Stop recording ({time})":
+    "Siyani kujambula ({time})",
+  "Record":
+    "Jambulani",
+  "Saves the video to this computer":
+    "Isunga kanema pa kompyuta iyi",
+  "Saved on this computer only. Everyone sees REC.":
+    "Imasungidwa pa kompyuta iyi yokha. Aliyense amaona REC.",
+  "Turn captions off":
+    "Zimitsani mawu olembedwa",
+  "Live captions":
+    "Mawu olembedwa",
+  "Speech shown as text for everyone":
+    "Mawu amaonetsedwa ngati zolemba kwa aliyense",
+  "Show captions":
+    "Onetsani mawu olembedwa",
+  "Hide captions":
+    "Bisani mawu olembedwa",
+  "Captions are on in this meeting":
+    "Mawu olembedwa ayatsidwa mumsonkhanowu",
+  "{done} of {total} points done":
+    "Mfundo {done} mwa {total} zatha",
+  "Plan the points to cover":
+    "Konzani mfundo zokambirana",
+  "See what will be covered":
+    "Onani zimene zikambidwe",
+  "Private notes, saved to your account":
+    "Zolemba zachinsinsi, zosungidwa mu akaunti yanu",
+  "Reactions":
+    "Mayankho achangu",
+  "React {emoji}":
+    "Yankhani ndi {emoji}",
+  "Lower hand":
+    "Tsitsani dzanja",
+  "Raise hand":
+    "Kwezani dzanja",
+  "Mute microphone":
+    "Zimitsani maikolofoni",
+  "Unmute microphone":
+    "Yatsani maikolofoni",
+  "Turn off camera":
+    "Zimitsani kamera",
+  "Turn on camera":
+    "Yatsani kamera",
+  "Reactions and raise hand":
+    "Mayankho achangu ndi kukweza dzanja",
+  "Type a message":
+    "Lembani uthenga",
+  "Leave":
+    "Tulukani",
+  "Leave options":
+    "Njira zotulukira",
+  "Leave meeting":
+    "Tulukani mumsonkhano",
+  "Others can keep talking":
+    "Ena apitirize kulankhula",
+  "Ending...":
+    "Tikuthetsa...",
+  "End meeting for everyone":
+    "Thetsani msonkhano kwa aliyense",
+  "{name} started a poll":
+    "{name} wayambitsa voti",
+  "Poll results are in: open Tools, then Polls":
+    "Zotsatira za voti zafika: tsegulani Zida, kenako Mavoti",
+  "{name} started recording":
+    "{name} wayamba kujambula",
+  "Recording stopped":
+    "Kujambula kwaima",
+  "Captions could not use your microphone":
+    "Mawu olembedwa sanathe kugwiritsa ntchito maikolofoni yanu",
+  "Captions are on. Your browser turns your speech into text while your mic is on.":
+    "Mawu olembedwa ayatsidwa. Msakatuli wanu usintha mawu anu kukhala zolemba pamene maikolofoni yanu ili yoyatsa.",
+  "you":
+    "inu",
+  "{n} answers":
+    "Mayankho {n}",
+  "Yes":
+    "Inde",
+  "No":
+    "Ayi",
+  "Type a question.":
+    "Lembani funso.",
+  "Give at least two answers.":
+    "Perekani mayankho osachepera awiri.",
+  "Poll":
+    "Voti",
+  "No poll right now. When the host asks something, it appears here.":
+    "Palibe voti pano. Mtsogoleri akafunsa chinachake, chidzaoneka pano.",
+  "Tap an answer. You can change it until the poll ends.":
+    "Dinani yankho. Mutha kulisintha mpaka voti itatha.",
+  "Thanks. You can change your answer until the poll ends.":
+    "Zikomo. Mutha kusintha yankho lanu mpaka voti itatha.",
+  "The poll has ended.":
+    "Voti yatha.",
+  "Live · {n} can answer":
+    "Ikuchitika · {n} akhoza kuyankha",
+  "End poll":
+    "Thetsani voti",
+  "End and share":
+    "Thetsani ndi kugawa zotsatira",
+  "New poll":
+    "Voti yatsopano",
+  "Your answer (optional)":
+    "Yankho lanu (mwakufuna)",
+  "Results were shared with everyone.":
+    "Zotsatira zagawidwa kwa aliyense.",
+  "Only you saw the results.":
+    "Ndi inu nokha amene mwaona zotsatira.",
+  "Question":
+    "Funso",
+  "e.g. Shall we meet again on Friday?":
+    "mwachitsanzo: Tikumanenso Lachisanu?",
+  "Answers":
+    "Mayankho",
+  "Answer {n}":
+    "Yankho {n}",
+  "Remove answer {n}":
+    "Chotsani yankho {n}",
+  "Add an answer":
+    "Onjezani yankho",
+  "Start poll":
+    "Yambitsani voti",
+  "Everyone gets a pop-up to tap their answer. You see the numbers live and decide whether to share them.":
+    "Aliyense alandira zenera lodina yankho lake. Mumaona manambala nthawi yomweyo ndipo mumasankha ngati mugawe zotsatira.",
+  "Open poll panel":
+    "Tsegulani voti",
+  "Answer saved · open poll panel":
+    "Yankho lasungidwa · tsegulani voti",
+  "{open} open · {answered} answered":
+    "{open} sanayankhidwe · {answered} ayankhidwa",
+  "Ask a question":
+    "Funsani funso",
+  "Ask anonymously":
+    "Funsani mosadziwika",
+  "Ask":
+    "Funsani",
+  "Questions ({n})":
+    "Mafunso ({n})",
+  "Answered ({n})":
+    "Oyankhidwa ({n})",
+  "No questions yet. Ask the first one below.":
+    "Palibe mafunso pano. Funsani loyamba pansipa.",
+  "Nothing answered yet.":
+    "Palibe loyankhidwa pano.",
+  "Remove your vote":
+    "Chotsani voti yanu",
+  "Vote for this question":
+    "Votani funso ili",
+  "Anonymous":
+    "Wosadziwika",
+  "Mark answered":
+    "Layankhidwa",
+  "Untick":
+    "Chotsani chizindikiro",
+  "Tick":
+    "Chongani",
+  "added by {name}":
+    "yowonjezedwa ndi {name}",
+  "Add a point":
+    "Onjezani mfundo",
+  "Add an agenda point":
+    "Onjezani mfundo ya ndondomeko",
+  "No agenda yet. Add the points you want to cover below.":
+    "Palibe ndondomeko pano. Onjezani mfundo zimene mukufuna kukambirana pansipa.",
+  "The host has not set an agenda for this meeting.":
+    "Mtsogoleri sanaike ndondomeko ya msonkhanowu.",
+  "Tick points as you cover them. Everyone sees the progress.":
+    "Chongani mfundo mukamazikambirana. Aliyense amaona mmene zikuyendera.",
+  "Saved on this device":
+    "Zasungidwa pa chipangizo chino",
+  "Saved to your account":
+    "Zasungidwa mu akaunti yanu",
+  "Private to you":
+    "Zachinsinsi kwa inu nokha",
+  "Close":
+    "Tsekani",
+  "Write anything you want to remember: decisions, action points, ideas...\n\nOnly you can see these notes.":
+    "Lembani chilichonse chimene mukufuna kukumbukira: zigamulo, zochita, malingaliro...\n\nNdi inu nokha amene mungaone zolemba izi.",
+  "You are not signed in, so these notes stay in this browser. Create an account to keep notes from every meeting.":
+    "Simunalowe muakaunti, choncho zolemba izi zikhala mu msakatuli uno. Pangani akaunti kuti musunge zolemba za msonkhano uliwonse.",
+  "Add time":
+    "Onjezani nthawi",
+  "Data used: {amount}":
+    "Deta yogwiritsidwa: {amount}",
+  "Data used in this call":
+    "Deta yogwiritsidwa mu kuyimba uku",
+  "Downloaded":
+    "Yolandiridwa",
+  "Uploaded":
+    "Yotumizidwa",
+  "Connection":
+    "Intaneti",
+  "Strong":
+    "Yamphamvu",
+  "Good":
+    "Yabwino",
+  "Weak":
+    "Yofooka",
+  "Lost":
+    "Yatha",
+  "Checking...":
+    "Tikuona...",
+  "Audio only":
+    "Mawu okha",
+  "Stops video, saves most of your data. Shared screens still show.":
+    "Imaimitsa kanema, imasunga deta yanu yambiri. Sikirini zogawidwa zimaonekabe.",
+  "Switch automatically":
+    "Sinthani zokha",
+  "Go audio only when my connection gets weak.":
+    "Sinthirani ku mawu okha intaneti yanga ikafooka.",
+  "Captions":
+    "Mawu olembedwa",
+  "Emoji":
+    "Zizindikiro",
+  "Say something...":
+    "Nenani kanthu...",
+  "Message":
+    "Uthenga",
+  "All":
+    "Zonse",
+  "Send":
+    "Tumizani",
+  "Chat history":
+    "Mbiri ya macheza",
+  "Chat":
+    "Macheza",
+  "No messages yet. Say hello!":
+    "Palibe uthenga pano. Moni!",
+  "Share your screen":
+    "Gawani sikirini yanu",
+  "Entire screen, a window or a browser tab":
+    "Sikirini yonse, zenera limodzi kapena tabu ya msakatuli",
+  "Present a PDF or Word document":
+    "Onetsani chikalata cha PDF kapena Word",
+  "PDF is best. Word (.docx) may look slightly different.":
+    "PDF ndi yabwino kwambiri. Word (.docx) ikhoza kuoneka mosiyana pang'ono.",
+  "Show photos or slides":
+    "Onetsani zithunzi kapena masilaidi",
+  "Pick pictures from your device and flip through them":
+    "Sankhani zithunzi pa chipangizo chanu ndipo muzidutsa chimodzi ndi chimodzi",
+  "Show with your camera":
+    "Onetsani ndi kamera yanu",
+  "Point it at a board, a book or paper. Your own camera turns off while you do.":
+    "Lozerani ku bolodi, buku kapena pepala. Kamera yanu imazimitsidwa pamene mukuchita zimenezo.",
+  "Phones cannot share their whole screen from a browser, so present a document, photos or your camera.":
+    "Mafoni sangagawe sikirini yonse kudzera pa msakatuli, choncho onetsani chikalata, zithunzi kapena kamera yanu.",
+  "Zoom out":
+    "Chepetsani",
+  "Zoom in":
+    "Kulitsani",
+  "Fit":
+    "Kwanitsani",
+  "Exit expanded view":
+    "Tulukani pa mawonekedwe akulu",
+  "Expand":
+    "Kulitsani mawonekedwe",
+  "{n} raised":
+    "{n} akweza manja",
+  "Previous photo":
+    "Chithunzi cham'mbuyo",
+  "Previous page":
+    "Tsamba lam'mbuyo",
+  "Next photo":
+    "Chithunzi chotsatira",
+  "Next page":
+    "Tsamba lotsatira",
+  "Photo":
+    "Chithunzi",
+  "Page":
+    "Tsamba",
+  "Scroll up":
+    "Kwerani m'mwamba",
+  "Scroll down":
+    "Tsikani pansi",
+  "Fit whole page":
+    "Onetsani tsamba lonse",
+  "Fit width":
+    "Kwanitsani m'lifupi",
+  "Stop":
+    "Imitsani",
+  "No raised hands.":
+    "Palibe wakweza dzanja.",
+  "No one else is here yet.":
+    "Palibe wina aliyense pano.",
+  "{n} watching":
+    "{n} akuonera",
+  "You are presenting {what}":
+    "Mukuonetsa {what}",
+  "Float panel":
+    "Zenera loyandama",
+  "Bring back":
+    "Bwezerani",
+  "What they see":
+    "Zimene akuona",
+  "People":
+    "Anthu",
+  "Tip: press Float panel to keep the people, raised hands and chat on top of what you are presenting.":
+    "Malangizo: dinani Zenera loyandama kuti muone anthu, manja okwezedwa ndi macheza pamwamba pa zimene mukuonetsa.",
+  "Tip: to see your class while you present, put this window beside what you are showing.":
+    "Malangizo: kuti muone gulu lanu pamene mukuonetsa, ikani zenera ili pambali pa zimene mukuonetsa.",
+  "Your presentation":
+    "Zimene mukuonetsa",
+  "Leave full screen":
+    "Tulukani pa sikirini yonse",
+  "Full screen":
+    "Sikirini yonse",
+  "Bring the floating panel back":
+    "Bwezerani zenera loyandama",
+  "Show people":
+    "Onetsani anthu",
+  "Whole page":
+    "Tsamba lonse",
+  "Swipe to turn pages · Tap to hide the controls":
+    "Sunthani kuti mutembenuze masamba · Dinani kuti mubise mabatani",
+  "Tap to hide or show the controls":
+    "Dinani kuti mubise kapena muonetse mabatani",
+  "{h} h {m} min":
+    "maola {h} mphindi {m}",
+  "Could not load the summary":
+    "Sitinathe kutsegula chidule",
+  "Only the host of a meeting can see its summary.":
+    "Mwini msonkhano yekha ndi amene angaone chidule chake.",
+  "Back to dashboard":
+    "Bwererani ku tsamba lanu",
+  "Loading the summary...":
+    "Tikutsegula chidule...",
+  "Name":
+    "Dzina",
+  "Role":
+    "Udindo",
+  "First joined":
+    "Analowa koyamba",
+  "Last left":
+    "Anatuluka komaliza",
+  "Minutes":
+    "Mphindi",
+  "Times joined":
+    "Kangati analowa",
+  "Participant":
+    "Wochita nawo",
+  "attendance":
+    "opezekapo",
+  "Attendance":
+    "Opezekapo",
+  "{n} votes":
+    "Mavoti {n}",
+  "Answered":
+    "Layankhidwa",
+  "summary":
+    "chidule",
+  "Meeting summary":
+    "Chidule cha msonkhano",
+  "Nobody joined yet":
+    "Palibe amene walowa",
+  "{n} people":
+    "Anthu {n}",
+  "Day":
+    "Tsiku",
+  "Meeting on":
+    "Msonkhano wa pa",
+  "Download summary":
+    "Tsitsani chidule",
+  "Spreadsheet":
+    "Spredishiti",
+  "No one has joined yet. Attendance is recorded while you, the host, are in the meeting.":
+    "Palibe amene walowa. Opezekapo amalembedwa pamene inu, mtsogoleri, muli mumsonkhano.",
+  "Joined":
+    "Analowa",
+  "Left":
+    "Anatuluka",
+  "Time":
+    "Nthawi",
+  "joined {n} times":
+    "analowa kokwana {n}",
+  "{n} invited":
+    "{n} anaitanidwa",
+  "{n} said going":
+    "{n} ananena kuti abwera",
+  "{n} said they can't":
+    "{n} ananena kuti sangabwere",
+  "All notes":
+    "Zolemba zonse",
+  "You did not write notes in this meeting.":
+    "Simunalembe kalikonse mumsonkhanowu.",
 };

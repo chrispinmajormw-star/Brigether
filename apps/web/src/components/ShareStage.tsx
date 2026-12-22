@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icons';
+import { useT } from '@/lib/i18n';
 
 type View = { s: number; x: number; y: number };
 const HOME: View = { s: 1, x: 0, y: 0 };
@@ -8,6 +9,7 @@ const MAX = 5;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 export function ShareStage({ track, label, className = '' }: { track: any; label: string; className?: string }) {
+  const t = useT();
   const boxRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -142,17 +144,17 @@ export function ShareStage({ track, label, className = '' }: { track: any; label
           onDoubleClick={(e) => e.stopPropagation()}
           className="pointer-events-auto flex items-center gap-0.5 bg-black/60 backdrop-blur rounded-full p-1 text-white"
         >
-          <button onClick={() => zoomBy(1 / 1.3)} disabled={view.s <= 1} aria-label="Zoom out" title="Zoom out" className={btn}>
+          <button onClick={() => zoomBy(1 / 1.3)} disabled={view.s <= 1} aria-label={t('Zoom out')} title={t('Zoom out')} className={btn}>
             <Icon name="zoomOut" className="w-4 h-4" />
           </button>
           <span className="text-xs w-10 text-center tabular-nums" aria-live="polite">{Math.round(view.s * 100)}%</span>
-          <button onClick={() => zoomBy(1.3)} disabled={view.s >= MAX} aria-label="Zoom in" title="Zoom in" className={btn}>
+          <button onClick={() => zoomBy(1.3)} disabled={view.s >= MAX} aria-label={t('Zoom in')} title={t('Zoom in')} className={btn}>
             <Icon name="zoomIn" className="w-4 h-4" />
           </button>
           {view.s > 1 && (
-            <button onClick={() => setView(HOME)} className="text-xs font-semibold px-2 h-9 rounded-full hover:bg-white/15">Fit</button>
+            <button onClick={() => setView(HOME)} className="text-xs font-semibold px-2 h-9 rounded-full hover:bg-white/15">{t('Fit')}</button>
           )}
-          <button onClick={expanded ? collapse : expand} aria-label={expanded ? 'Exit expanded view' : 'Expand'} title={expanded ? 'Exit expanded view' : 'Expand'} className={btn}>
+          <button onClick={expanded ? collapse : expand} aria-label={expanded ? t('Exit expanded view') : t('Expand')} title={expanded ? t('Exit expanded view') : t('Expand')} className={btn}>
             <Icon name={expanded ? 'shrink' : 'expand'} className="w-4 h-4" />
           </button>
         </div>

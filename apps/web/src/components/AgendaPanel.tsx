@@ -3,12 +3,14 @@ import { useState } from 'react';
 import type { AgendaItem } from '@/lib/api';
 import { SidePanel } from './SidePanel';
 import { Icon } from './Icons';
+import { useT } from '@/lib/i18n';
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
 export function AgendaList({
   items, canEdit, onChange,
 }: { items: AgendaItem[]; canEdit: boolean; onChange?: (items: AgendaItem[]) => void }) {
+  const t = useT();
   if (items.length === 0) return null;
   return (
     <ol className="space-y-1.5">
@@ -16,7 +18,7 @@ export function AgendaList({
         <li key={it.id} className={`flex items-start gap-2.5 rounded-2xl px-3 py-2 ${it.done ? 'bg-forest/5' : 'bg-sand/60'}`}>
           {canEdit ? (
             <button onClick={() => onChange?.(items.map((x) => (x.id === it.id ? { ...x, done: !x.done } : x)))}
-              role="checkbox" aria-checked={it.done} aria-label={`${it.done ? 'Untick' : 'Tick'} ${it.text}`}
+              role="checkbox" aria-checked={it.done} aria-label={`${it.done ? t('Untick') : t('Tick')}: ${it.text}`}
               className={`mt-0.5 w-5 h-5 rounded-md border-2 grid place-items-center shrink-0 ${it.done ? 'bg-forest border-forest text-white' : 'border-ink/30 bg-white'}`}>
               {it.done && <Icon name="check" className="w-3.5 h-3.5" />}
             </button>
@@ -27,10 +29,10 @@ export function AgendaList({
           )}
           <span className="flex-1 min-w-0">
             <span className={`text-sm break-words ${it.done ? 'line-through text-ink/45' : ''}`}>{it.text}</span>
-            {it.by && <span className="block text-[11px] text-ink/45">added by {it.by}</span>}
+            {it.by && <span className="block text-[11px] text-ink/45">{t('added by {name}', { name: it.by })}</span>}
           </span>
           {canEdit && (
-            <button onClick={() => onChange?.(items.filter((x) => x.id !== it.id))} aria-label={`Remove ${it.text}`}
+            <button onClick={() => onChange?.(items.filter((x) => x.id !== it.id))} aria-label={t('Remove {name}', { name: it.text })}
               className="w-7 h-7 rounded-full hover:bg-white grid place-items-center shrink-0 text-ink/40 hover:text-danger">
               <Icon name="x" className="w-3.5 h-3.5" />
             </button>
@@ -44,6 +46,7 @@ export function AgendaList({
 export function AgendaPanel({
   isHost, items, onChange, onClose,
 }: { isHost: boolean; items: AgendaItem[]; onChange: (items: AgendaItem[]) => void; onClose: () => void }) {
+  const t = useT();
   const [text, setText] = useState('');
   const done = items.filter((i) => i.done).length;
 
@@ -56,13 +59,13 @@ export function AgendaPanel({
   }
 
   return (
-    <SidePanel title="Agenda" icon="agenda" onClose={onClose}
-      subtitle={items.length ? `${done} of ${items.length} done` : undefined}
+    <SidePanel title={t('Agenda')} icon="agenda" onClose={onClose}
+      subtitle={items.length ? t('{done} of {total} points done', { done, total: items.length }) : undefined}
       footer={isHost ? (
         <form onSubmit={add} className="flex gap-2">
-          <input className="input !py-2.5" value={text} maxLength={150} placeholder="Add a point" aria-label="Add an agenda point"
+          <input className="input !py-2.5" value={text} maxLength={150} placeholder={t('Add a point')} aria-label={t('Add an agenda point')}
             onChange={(e) => setText(e.target.value)} />
-          <button className="h-11 px-4 rounded-full bg-brand text-ink text-sm font-bold shrink-0 disabled:opacity-40" disabled={!text.trim()}>Add</button>
+          <button className="h-11 px-4 rounded-full bg-brand text-ink text-sm font-bold shrink-0 disabled:opacity-40" disabled={!text.trim()}>{t('Add')}</button>
         </form>
       ) : undefined}>
       {items.length > 0 && (
@@ -72,12 +75,12 @@ export function AgendaPanel({
       )}
       {items.length === 0 ? (
         <p className="text-sm text-ink/55 text-center mt-6">
-          {isHost ? 'No agenda yet. Add the points you want to cover below.' : 'The host has not set an agenda for this meeting.'}
+          {isHost ? t('No agenda yet. Add the points you want to cover below.') : t('The host has not set an agenda for this meeting.')}
         </p>
       ) : (
         <AgendaList items={items} canEdit={isHost} onChange={onChange} />
       )}
-      {isHost && items.length > 0 && <p className="text-xs text-ink/50 mt-3">Tick points as you cover them. Everyone sees the progress.</p>}
+      {isHost && items.length > 0 && <p className="text-xs text-ink/50 mt-3">{t('Tick points as you cover them. Everyone sees the progress.')}</p>}
     </SidePanel>
   );
 }

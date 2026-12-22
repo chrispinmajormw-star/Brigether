@@ -3,8 +3,10 @@ import { useState } from 'react';
 import type { PollView } from '@/lib/meetingTools';
 import { SidePanel } from './SidePanel';
 import { Icon } from './Icons';
+import { useT } from '@/lib/i18n';
 
 function Bars({ poll, showNames }: { poll: PollView; showNames: boolean }) {
+  const t = useT();
   const counts = poll.counts ?? poll.options.map(() => 0);
   const total = counts.reduce((a, b) => a + b, 0);
   return (
@@ -15,7 +17,7 @@ function Bars({ poll, showNames }: { poll: PollView; showNames: boolean }) {
         return (
           <li key={i}>
             <div className="flex justify-between text-sm font-semibold">
-              <span className="truncate pr-2">{o}{poll.mine === i && <span className="ml-1.5 text-xs text-brand-dark">(you)</span>}</span>
+              <span className="truncate pr-2">{o}{poll.mine === i && <span className="ml-1.5 text-xs text-brand-dark">({t('you')})</span>}</span>
               <span className="tabular-nums shrink-0">{counts[i]} · {pct}%</span>
             </div>
             <div className="h-2.5 bg-sand rounded-full overflow-hidden mt-1">
@@ -25,7 +27,7 @@ function Bars({ poll, showNames }: { poll: PollView; showNames: boolean }) {
           </li>
         );
       })}
-      <li className="text-xs text-ink/50 pt-1">{total} {total === 1 ? 'answer' : 'answers'}</li>
+      <li className="text-xs text-ink/50 pt-1">{t('{n} answers', { n: total })}</li>
     </ul>
   );
 }
@@ -53,40 +55,41 @@ export function PollPanel({
   onStart: (q: string, options: string[]) => void; onEnd: (share: boolean) => void; onClear: () => void;
   onVote: (i: number) => void; onClose: () => void;
 }) {
+  const t = useT();
   const [question, setQuestion] = useState('');
-  const [options, setOptions] = useState<string[]>(['Yes', 'No']);
+  const [options, setOptions] = useState<string[]>([t('Yes'), t('No')]);
   const [error, setError] = useState<string | null>(null);
 
   function start(e: React.FormEvent) {
     e.preventDefault();
     const q = question.trim();
     const opts = options.map((o) => o.trim()).filter(Boolean);
-    if (!q) { setError('Type a question.'); return; }
-    if (opts.length < 2) { setError('Give at least two answers.'); return; }
+    if (!q) { setError(t('Type a question.')); return; }
+    if (opts.length < 2) { setError(t('Give at least two answers.')); return; }
     setError(null);
     onStart(q, opts);
     setQuestion('');
-    setOptions(['Yes', 'No']);
+    setOptions([t('Yes'), t('No')]);
   }
 
   /* ---------- participants ---------- */
   if (!isHost) {
     return (
-      <SidePanel title="Poll" icon="poll" onClose={onClose}>
+      <SidePanel title={t('Poll')} icon="poll" onClose={onClose}>
         {!poll ? (
-          <p className="text-sm text-ink/55 mt-4 text-center">No poll right now. When the host asks something, it appears here.</p>
+          <p className="text-sm text-ink/55 mt-4 text-center">{t('No poll right now. When the host asks something, it appears here.')}</p>
         ) : (
           <div className="space-y-4">
             <p className="font-semibold">{poll.question}</p>
             {poll.open ? (
               <>
                 <PollAnswer poll={poll} onVote={onVote} />
-                <p className="text-xs text-ink/50">{poll.mine === undefined ? 'Tap an answer. You can change it until the poll ends.' : 'Thanks. You can change your answer until the poll ends.'}</p>
+                <p className="text-xs text-ink/50">{poll.mine === undefined ? t('Tap an answer. You can change it until the poll ends.') : t('Thanks. You can change your answer until the poll ends.')}</p>
               </>
             ) : poll.shared && poll.counts ? (
               <Bars poll={poll} showNames={false} />
             ) : (
-              <p className="text-sm text-ink/55">The poll has ended.</p>
+              <p className="text-sm text-ink/55">{t('The poll has ended.')}</p>
             )}
           </div>
         )}
@@ -97,48 +100,48 @@ export function PollPanel({
   /* ---------- host ---------- */
   if (poll) {
     return (
-      <SidePanel title="Poll" icon="poll" onClose={onClose}
-        subtitle={poll.open ? <span className="text-brand-dark font-semibold">Live · {peerCount} {peerCount === 1 ? 'person' : 'people'} can answer</span> : 'Ended'}
+      <SidePanel title={t('Poll')} icon="poll" onClose={onClose}
+        subtitle={poll.open ? <span className="text-brand-dark font-semibold">{t('Live · {n} can answer', { n: peerCount })}</span> : t('Ended')}
         footer={poll.open ? (
           <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => onEnd(false)} className="h-10 rounded-full bg-sand hover:bg-ink/10 text-sm font-semibold">End poll</button>
-            <button onClick={() => onEnd(true)} className="h-10 rounded-full bg-ink text-white text-sm font-semibold">End and share</button>
+            <button onClick={() => onEnd(false)} className="h-10 rounded-full bg-sand hover:bg-ink/10 text-sm font-semibold">{t('End poll')}</button>
+            <button onClick={() => onEnd(true)} className="h-10 rounded-full bg-ink text-white text-sm font-semibold">{t('End and share')}</button>
           </div>
         ) : (
-          <button onClick={onClear} className="w-full h-10 rounded-full bg-brand text-ink text-sm font-bold">New poll</button>
+          <button onClick={onClear} className="w-full h-10 rounded-full bg-brand text-ink text-sm font-bold">{t('New poll')}</button>
         )}>
         <div className="space-y-4">
           <p className="font-semibold">{poll.question}</p>
           <Bars poll={poll} showNames />
           {poll.open && (
             <div className="border-t border-ink/10 pt-3">
-              <p className="text-xs font-semibold text-ink/50 mb-2">Your answer (optional)</p>
+              <p className="text-xs font-semibold text-ink/50 mb-2">{t('Your answer (optional)')}</p>
               <PollAnswer poll={poll} onVote={onVote} />
             </div>
           )}
-          {!poll.open && <p className="text-xs text-ink/50">{poll.shared ? 'Results were shared with everyone.' : 'Only you saw the results.'}</p>}
+          {!poll.open && <p className="text-xs text-ink/50">{poll.shared ? t('Results were shared with everyone.') : t('Only you saw the results.')}</p>}
         </div>
       </SidePanel>
     );
   }
 
   return (
-    <SidePanel title="New poll" icon="poll" onClose={onClose}>
+    <SidePanel title={t('New poll')} icon="poll" onClose={onClose}>
       <form id="poll-form" onSubmit={start} className="space-y-3">
         <label className="block">
-          <span className="text-sm font-semibold">Question</span>
+          <span className="text-sm font-semibold">{t('Question')}</span>
           <input className="input mt-1.5" value={question} maxLength={200} autoFocus
-            placeholder="e.g. Shall we meet again on Friday?" onChange={(e) => setQuestion(e.target.value)} />
+            placeholder={t('e.g. Shall we meet again on Friday?')} onChange={(e) => setQuestion(e.target.value)} />
         </label>
         <div>
-          <span className="text-sm font-semibold">Answers</span>
+          <span className="text-sm font-semibold">{t('Answers')}</span>
           <div className="space-y-2 mt-1.5">
             {options.map((o, i) => (
               <div key={i} className="flex gap-2">
-                <input className="input !py-2.5" value={o} maxLength={60} aria-label={`Answer ${i + 1}`}
+                <input className="input !py-2.5" value={o} maxLength={60} aria-label={t('Answer {n}', { n: i + 1 })}
                   onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))} />
                 {options.length > 2 && (
-                  <button type="button" onClick={() => setOptions(options.filter((_, j) => j !== i))} aria-label={`Remove answer ${i + 1}`}
+                  <button type="button" onClick={() => setOptions(options.filter((_, j) => j !== i))} aria-label={t('Remove answer {n}', { n: i + 1 })}
                     className="w-11 h-11 rounded-full hover:bg-sand grid place-items-center shrink-0"><Icon name="x" className="w-4 h-4" /></button>
                 )}
               </div>
@@ -146,13 +149,13 @@ export function PollPanel({
           </div>
           {options.length < 5 && (
             <button type="button" onClick={() => setOptions(options.concat(['']))} className="mt-2 text-sm font-semibold underline">
-              Add an answer
+              {t('Add an answer')}
             </button>
           )}
         </div>
         {error && <p role="alert" className="text-danger text-sm">{error}</p>}
-        <button className="w-full h-11 rounded-full bg-brand text-ink text-sm font-bold">Start poll</button>
-        <p className="text-xs text-ink/50">Everyone gets a pop-up to tap their answer. You see the numbers live and decide whether to share them.</p>
+        <button className="w-full h-11 rounded-full bg-brand text-ink text-sm font-bold">{t('Start poll')}</button>
+        <p className="text-xs text-ink/50">{t('Everyone gets a pop-up to tap their answer. You see the numbers live and decide whether to share them.')}</p>
       </form>
     </SidePanel>
   );
@@ -160,13 +163,14 @@ export function PollPanel({
 
 /* Pop-up for participants when a poll starts and the poll panel is closed. */
 export function PollPopup({ poll, onVote, onOpen }: { poll: PollView; onVote: (i: number) => void; onOpen: () => void }) {
+  const t = useT();
   return (
     <div className="fixed bottom-[5.25rem] sm:bottom-28 inset-x-0 z-30 flex justify-center px-3 pointer-events-none">
-      <div role="dialog" aria-label="Poll" className="pointer-events-auto bg-white text-ink rounded-3xl shadow-2xl p-4 w-full max-w-sm space-y-3">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-brand-dark inline-flex items-center gap-1.5"><Icon name="poll" className="w-3.5 h-3.5" /> Poll</p>
+      <div role="dialog" aria-label={t('Poll')} className="pointer-events-auto bg-white text-ink rounded-3xl shadow-2xl p-4 w-full max-w-sm space-y-3">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-brand-dark inline-flex items-center gap-1.5"><Icon name="poll" className="w-3.5 h-3.5" /> {t('Poll')}</p>
         <p className="font-semibold">{poll.question}</p>
         <PollAnswer poll={poll} onVote={onVote} />
-        <button onClick={onOpen} className="text-xs underline text-ink/60">{poll.mine === undefined ? 'Open poll panel' : 'Answer saved · open poll panel'}</button>
+        <button onClick={onOpen} className="text-xs underline text-ink/60">{poll.mine === undefined ? t('Open poll panel') : t('Answer saved · open poll panel')}</button>
       </div>
     </div>
   );

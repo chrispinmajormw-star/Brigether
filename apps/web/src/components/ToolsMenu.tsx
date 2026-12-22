@@ -1,10 +1,12 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { Icon } from './Icons';
+import { useT } from '@/lib/i18n';
 
 type Item = { id: string; icon: string; label: string; hint: string; badge?: number; danger?: boolean };
 
 export function ToolsMenu({ items, onPick, onClose }: { items: Item[]; onPick: (id: string) => void; onClose: () => void }) {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const away = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) onClose(); };
@@ -15,7 +17,7 @@ export function ToolsMenu({ items, onPick, onClose }: { items: Item[]; onPick: (
   }, [onClose]);
 
   return (
-    <div ref={ref} role="menu" aria-label="Meeting tools"
+    <div ref={ref} role="menu" aria-label={t('Meeting tools')}
       className="fixed top-[4.25rem] inset-x-0 mx-auto w-[min(20rem,calc(100vw-1.5rem))] z-50 bg-white text-ink rounded-3xl shadow-2xl p-2">
       {items.map((it) => (
         <button key={it.id} role="menuitem" onClick={() => onPick(it.id)}

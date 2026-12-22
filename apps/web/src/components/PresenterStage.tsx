@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icons';
 import { HandsBar } from './PresenterPanel';
 import type { LivePeer } from '@/lib/useLive';
+import { useT } from '@/lib/i18n';
 
 type Slides = {
   index: number;
@@ -39,6 +40,7 @@ const pillBtn = 'w-9 h-9 rounded-full hover:bg-white/15 grid place-items-center 
 
 /* Your presentation, as big as the screen. Tap to hide the controls, swipe to turn pages. */
 export function PresenterStage(p: Props) {
+  const t = useT();
   const videoRef = useRef<HTMLVideoElement>(null);
   const down = useRef<{ x: number; y: number; t: number } | null>(null);
   const [ui, setUi] = useState(true);
@@ -102,7 +104,7 @@ export function PresenterStage(p: Props) {
   return (
     <div
       role="region"
-      aria-label="Your presentation"
+      aria-label={t('Your presentation')}
       className="fixed inset-0 z-10 bg-black overflow-hidden select-none"
       style={{ touchAction: 'none' }}
       onPointerDown={onPointerDown}
@@ -117,24 +119,24 @@ export function PresenterStage(p: Props) {
             {p.label}
           </span>
           <span className="hidden sm:inline-flex text-xs bg-white/15 text-white rounded-full px-2.5 py-1.5 shrink-0">
-            {p.peers.length} watching
+            {t('{n} watching', { n: p.peers.length })}
           </span>
           <span className="flex-1 hidden sm:block" />
           {canFs && (
-            <button onClick={toggleFs} aria-label={fs ? 'Leave full screen' : 'Full screen'} title={fs ? 'Leave full screen' : 'Full screen'} className={round}>
+            <button onClick={toggleFs} aria-label={fs ? t('Leave full screen') : t('Full screen')} title={fs ? t('Leave full screen') : t('Full screen')} className={round}>
               <Icon name={fs ? 'shrink' : 'expand'} className="w-4 h-4" />
             </button>
           )}
           {p.canFloat && (
-            <button onClick={p.floating ? p.onUnfloat : p.onFloat} aria-label={p.floating ? 'Bring the floating panel back' : 'Float panel'}
-              title={p.floating ? 'Bring the floating panel back' : 'Float panel'} className={round}>
+            <button onClick={p.floating ? p.onUnfloat : p.onFloat} aria-label={p.floating ? t('Bring the floating panel back') : t('Float panel')}
+              title={p.floating ? t('Bring the floating panel back') : t('Float panel')} className={round}>
               <Icon name="pip" className="w-4 h-4" />
             </button>
           )}
-          <button onClick={p.onShrink} aria-label="Show people" title="Show people" className={round}>
+          <button onClick={p.onShrink} aria-label={t('Show people')} title={t('Show people')} className={round}>
             <Icon name="users" className="w-4 h-4" />
           </button>
-          <button onClick={p.onStop} className="bg-danger text-white text-sm font-semibold px-3.5 h-9 rounded-full shrink-0">Stop</button>
+          <button onClick={p.onStop} className="bg-danger text-white text-sm font-semibold px-3.5 h-9 rounded-full shrink-0">{t('Stop')}</button>
         </div>
       </div>
 
@@ -149,11 +151,11 @@ export function PresenterStage(p: Props) {
       {/* page buttons on the screen edges */}
       {s && (
         <>
-          <button onPointerDown={stop} onClick={s.prev} disabled={s.index <= 0} aria-label={`Previous ${s.unit.toLowerCase()}`}
+          <button onPointerDown={stop} onClick={s.prev} disabled={s.index <= 0} aria-label={s.unit === 'Photo' ? t('Previous photo') : t('Previous page')}
             className={`absolute left-2 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-black/55 hover:bg-black/75 text-white grid place-items-center disabled:opacity-30 transition-opacity ${fade}`}>
             <Icon name="chevronLeft" />
           </button>
-          <button onPointerDown={stop} onClick={s.next} disabled={s.index >= s.count - 1} aria-label={`Next ${s.unit.toLowerCase()}`}
+          <button onPointerDown={stop} onClick={s.next} disabled={s.index >= s.count - 1} aria-label={s.unit === 'Photo' ? t('Next photo') : t('Next page')}
             className={`absolute right-2 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-black/55 hover:bg-black/75 text-white grid place-items-center disabled:opacity-30 transition-opacity ${fade}`}>
             <Icon name="chevronRight" />
           </button>
@@ -165,17 +167,17 @@ export function PresenterStage(p: Props) {
         <div className={`absolute inset-x-0 bottom-[5.25rem] sm:bottom-[6.75rem] flex justify-center px-3 pointer-events-none transition-opacity ${ui ? '' : 'opacity-0'}`}>
           <div onPointerDown={stop}
             className={`${ui ? 'pointer-events-auto' : 'pointer-events-none'} flex items-center gap-1 bg-black/65 backdrop-blur rounded-full p-1 text-white`}>
-            <span className="text-sm font-semibold tabular-nums px-3">{s.unit} {s.index + 1} / {s.count}</span>
+            <span className="text-sm font-semibold tabular-nums px-3">{t(s.unit)} {s.index + 1} / {s.count}</span>
             {s.showFit && (
               <>
-                <button onClick={() => s.scroll(-1)} disabled={!s.canScroll} aria-label="Scroll up" className={pillBtn}>
+                <button onClick={() => s.scroll(-1)} disabled={!s.canScroll} aria-label={t('Scroll up')} className={pillBtn}>
                   <Icon name="chevronRight" className="w-5 h-5 -rotate-90" />
                 </button>
-                <button onClick={() => s.scroll(1)} disabled={!s.canScroll} aria-label="Scroll down" className={pillBtn}>
+                <button onClick={() => s.scroll(1)} disabled={!s.canScroll} aria-label={t('Scroll down')} className={pillBtn}>
                   <Icon name="chevronRight" className="w-5 h-5 rotate-90" />
                 </button>
                 <button onClick={s.toggleFit} className="h-9 px-3 rounded-full hover:bg-white/15 text-sm font-semibold">
-                  {s.fit === 'width' ? 'Whole page' : 'Fit width'}
+                  {s.fit === 'width' ? t('Whole page') : t('Fit width')}
                 </button>
               </>
             )}
@@ -186,7 +188,7 @@ export function PresenterStage(p: Props) {
       {hint && (
         <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center pointer-events-none px-6">
           <span className="inline-block bg-black/70 text-white text-sm rounded-full px-4 py-2">
-            {s ? 'Swipe to turn pages · Tap to hide the controls' : 'Tap to hide or show the controls'}
+            {s ? t('Swipe to turn pages · Tap to hide the controls') : t('Tap to hide or show the controls')}
           </span>
         </p>
       )}

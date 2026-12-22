@@ -21,7 +21,7 @@ export function captionsSupported() {
   return !!Recognition();
 }
 
-export function useCaptions(opts: { isHost: boolean; myName: string; micOn: boolean; send: (m: any) => void; onEvent?: (t: string) => void }) {
+export function useCaptions(opts: { isHost: boolean; myName: string; micOn: boolean; send: (m: any) => void; onEvent?: (t: string, vars?: Record<string, string>) => void }) {
   const { isHost, myName, micOn, send } = opts;
   const [on, setOn] = useState(false);
   const [hidden, setHidden] = useState(false);

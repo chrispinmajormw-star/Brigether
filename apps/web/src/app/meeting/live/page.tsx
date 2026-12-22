@@ -30,6 +30,8 @@ import { usePip } from '@/lib/usePip';
 import { startSlides, startDocument, startRearCamera } from '@/lib/present';
 import type { Deck, DeckState } from '@/lib/present';
 import { sounds } from '@/lib/sounds';
+import { useT } from '@/lib/i18n';
+import type { Vars } from '@/lib/i18n';
 
 const QUICK = ['👍', '👏', '❤️', '😂', '🎉', '🙏'];
 type Floater = { id: string; emoji: string; who: string; left: number };
@@ -58,7 +60,7 @@ function MediaView({
 
 function HandBadge({ small }: { small: boolean }) {
   return (
-    <span role="img" aria-label="Hand raised"
+    <span role="img" aria-label={useT()('Hand raised')}
       className={`absolute top-2 right-2 bg-brand text-ink rounded-full grid place-items-center shadow-lg motion-safe:animate-bounce ${small ? 'w-7 h-7' : 'w-10 h-10'}`}>
       <Icon name="hand" className={small ? 'w-4 h-4' : 'w-5 h-5'} />
     </span>
@@ -66,10 +68,12 @@ function HandBadge({ small }: { small: boolean }) {
 }
 
 function HostChip() {
-  return <span className="bg-brand text-ink text-[10px] font-bold px-1.5 py-0.5 rounded-full">Host</span>;
+  const t = useT();
+  return <span className="bg-brand text-ink text-[10px] font-bold px-1.5 py-0.5 rounded-full">{t('Host')}</span>;
 }
 
 function LiveInner() {
+  const t = useT();
   const search = useSearchParams();
   const code = (search.get('code') ?? '').toUpperCase();
   const router = useRouter();
@@ -116,8 +120,8 @@ function LiveInner() {
   /* Documents, photos and camera open in full view. Screen sharing opens compact. */
   useEffect(() => { setFull(source !== 'screen'); }, [source]);
 
-  function showToast(text: string) {
-    setToast(text);
+  function showToast(text: string, vars?: Vars) {
+    setToast(t(text, vars));
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), 3500);
   }
@@ -133,7 +137,7 @@ function LiveInner() {
     code, info?.displayName ?? null, !!info, info?.hostKey ?? '', !!info?.lowBandwidth,
     {
       onJoin: (n) => {
-        showToast(`${n} joined`);
+        showToast('{name} joined', { name: n });
         if (soundRef.current) sounds.join();
         toolsRef.current?.syncLateJoiner();
         captionsRef.current?.syncLateJoiner();
@@ -147,21 +151,21 @@ function LiveInner() {
             try { sessionStorage.setItem(`brigether:join:${code}`, JSON.stringify(next)); } catch {}
             return next;
           });
-          showToast(`${from.name} made you a co-host. Reconnecting...`);
+          showToast('{name} made you a co-host. Reconnecting...', { name: from.name });
           return;
         }
         if (msg.type === 't:cap' || msg.type === 't:captions') captionsRef.current?.handle(from, msg);
         else toolsRef.current?.handle(from, msg);
       },
-      onLeave: (n) => { showToast(`${n} left`); if (soundRef.current) sounds.leave(); },
-      onKnock: (n) => { showToast(`${n} is waiting to join`); if (soundRef.current) sounds.knock(); },
+      onLeave: (n) => { showToast('{name} left', { name: n }); if (soundRef.current) sounds.leave(); },
+      onKnock: (n) => { showToast('{name} is waiting to join', { name: n }); if (soundRef.current) sounds.knock(); },
       onHand: (n, on) => {
-        if (on) { showToast(`${n} raised a hand`); if (soundRef.current) sounds.message(); }
+        if (on) { showToast('{name} raised a hand', { name: n }); if (soundRef.current) sounds.message(); }
       },
       onReaction: (n, emoji) => { pushFloater(emoji, n); },
       onChat: () => { if (soundRef.current) sounds.message(); },
       onPresent: (n, on) => {
-        showToast(on ? `${n} started presenting` : `${n} stopped presenting`);
+        showToast(on ? '{name} started presenting' : '{name} stopped presenting', { name: n });
         if (soundRef.current) sounds.message();
       },
       onMuted: () => {
@@ -183,7 +187,7 @@ function LiveInner() {
     myId: live.myId,
     myName: info?.displayName ?? '',
     send: live.sendMessage,
-    onEvent: (text) => { showToast(text); if (soundRef.current) sounds.message(); },
+    onEvent: (text, vars) => { showToast(text, vars); if (soundRef.current) sounds.message(); },
   });
   toolsRef.current = tools;
 
@@ -192,7 +196,7 @@ function LiveInner() {
     myName: info?.displayName ?? '',
     micOn,
     send: live.sendMessage,
-    onEvent: (text) => showToast(text),
+    onEvent: (text, vars) => showToast(text, vars),
   });
   captionsRef.current = captions;
 
@@ -265,7 +269,7 @@ function LiveInner() {
   /* ---------- host: attendance register ---------- */
   const presentRef = useRef<{ identity: string; name: string; host?: boolean }[]>([]);
   presentRef.current = live.myId
-    ? [{ identity: live.myId, name: info?.displayName ?? 'Host', host: true }]
+    ? [{ identity: live.myId, name: info?.displayName ?? t('Host'), host: true }]
         .concat(peers.map((p) => ({ identity: p.id, name: p.name, host: p.host })))
     : [];
   const peerKey = peers.map((p) => p.id).join(',');
@@ -325,7 +329,7 @@ function LiveInner() {
   const sharing = !!localScreen;
   const presenterPeer = peers.find((p) => p.presenting);
   const presenting = sharing || !!presenterPeer;
-  const raised = (handUp ? ['You'] : []).concat(peers.filter((p) => p.hand).map((p) => p.name));
+  const raised = (handUp ? [t('You')] : []).concat(peers.filter((p) => p.hand).map((p) => p.name));
 
   const inRoom = status === 'connected';
   useEffect(() => {
@@ -414,7 +418,7 @@ function LiveInner() {
   async function presentDocument(file: File | null) {
     setPresentOpen(false);
     if (!file) return;
-    showToast('Opening your document…');
+    showToast('Opening your document...');
     try {
       const deck = await startDocument(file, (s) => setDeckState(s));
       const ok = await live.shareCustom(deck.track, () => { stopPresenting(); });
@@ -460,7 +464,7 @@ function LiveInner() {
 
   function muteGuest(p: LivePeer) {
     live.muteOne(p.id);
-    showToast(`Muted ${p.name}`);
+    showToast('Muted {name}', { name: p.name });
   }
   function muteEveryone() {
     live.muteAll();
@@ -468,12 +472,12 @@ function LiveInner() {
   }
   function makeCoHost(p: LivePeer) {
     if (!info?.hostKey) return;
-    if (!window.confirm(`Make ${p.name} a co-host? They will be able to let people in, mute or remove people, and run polls in this meeting.`)) return;
+    if (!window.confirm(t('Make {name} a co-host? They will be able to let people in, mute or remove people, and run polls in this meeting.', { name: p.name }))) return;
     live.sendTo(p.id, { type: 't:cohost-key', key: info.hostKey });
-    showToast(`${p.name} is becoming a co-host`);
+    showToast('{name} is becoming a co-host', { name: p.name });
   }
   function removeGuest(p: LivePeer) {
-    if (window.confirm(`Remove ${p.name} from the meeting?`)) live.removePeer(p.id);
+    if (window.confirm(t('Remove {name} from the meeting?', { name: p.name }))) live.removePeer(p.id);
   }
   function leave() {
     setLeaveOpen(false);
@@ -505,7 +509,7 @@ function LiveInner() {
     if (!ok) showToast('Could not open the floating panel in this browser.');
   }
 
-  if (!info) return <main id="main" className="min-h-[100dvh] bg-ink grid place-items-center text-white/60">Joining…</main>;
+  if (!info) return <main id="main" className="min-h-[100dvh] bg-ink grid place-items-center text-white/60">{t('Joining...')}</main>;
 
   if (status === 'connected') everIn.current = true;
   if (status === 'removed' || !everIn.current) {
@@ -519,10 +523,10 @@ function LiveInner() {
   const selfShowsVideo = camOn && !!localCam;
   const shortName = docName.length > 32 ? docName.slice(0, 29) + '…' : docName;
   const sourceLabel =
-    source === 'photos' ? 'photos'
-    : source === 'camera' ? 'your camera'
+    source === 'photos' ? t('photos')
+    : source === 'camera' ? t('your camera')
     : source === 'document' ? shortName
-    : (SURFACE[surface] ?? 'your screen');
+    : t(SURFACE[surface] ?? 'your screen');
   const slides = deckRef.current && deckState && (source === 'photos' || source === 'document')
     ? {
         index: deckState.index,
@@ -547,7 +551,7 @@ function LiveInner() {
       {handUp && <HandBadge small={compact} />}
       <span className={`absolute bg-black/60 rounded-full inline-flex items-center gap-1.5 ${compact ? 'left-2 bottom-2 text-xs px-2.5 py-1' : 'left-4 bottom-4 text-sm px-3.5 py-1.5'}`}>
         {!micOn && <Icon name="micOff" className="w-3 h-3 text-red-400" />}
-        {info.displayName} (You)
+        {info.displayName} ({t('You')})
         {isHost && <HostChip />}
       </span>
     </div>
@@ -575,12 +579,12 @@ function LiveInner() {
               </button>
             )}
             {isOwner && (
-              <button onClick={() => makeCoHost(p)} aria-label={`Make ${p.name} a co-host`} title={`Make ${p.name} a co-host`}
+              <button onClick={() => makeCoHost(p)} aria-label={t('Make {name} a co-host', { name: p.name })} title={t('Make {name} a co-host', { name: p.name })}
                 className={`${tool} rounded-full bg-black/60 hover:bg-brand hover:text-ink grid place-items-center`}>
                 <Icon name="crown" className={toolIcon} />
               </button>
             )}
-            <button onClick={() => removeGuest(p)} aria-label={`Remove ${p.name} from the meeting`} title={`Remove ${p.name}`}
+            <button onClick={() => removeGuest(p)} aria-label={t('Remove {name} from the meeting', { name: p.name })} title={t('Remove {name}', { name: p.name })}
               className={`${tool} rounded-full bg-black/60 hover:bg-danger grid place-items-center`}>
               <Icon name="ban" className={toolIcon} />
             </button>
@@ -598,8 +602,8 @@ function LiveInner() {
 
   const shareDisabled = !!presenterPeer && !sharing;
   const shareTitle = presenterPeer && !sharing
-    ? `${presenterPeer.name} is presenting`
-    : sharing ? 'Stop presenting' : 'Present';
+    ? t('{name} is presenting', { name: presenterPeer.name })
+    : sharing ? t('Stop presenting') : t('Present');
 
   return (
     <div className="relative min-h-[100dvh] bg-ink text-white flex flex-col">
@@ -609,30 +613,30 @@ function LiveInner() {
         <div className="max-w-full bg-white/10 backdrop-blur rounded-full pl-3 pr-1.5 py-1.5 flex items-center gap-1.5 sm:gap-3 text-xs sm:text-sm">
           <span className="hidden sm:inline-flex"><Logo size="w-7 h-7" light /></span>
           <span className="font-mono tracking-[0.12em] sm:tracking-[0.25em] font-semibold">{code}</span>
-          <span className="bg-white/10 px-2.5 py-1 rounded-full font-medium inline-flex items-center gap-1.5" aria-label={`${count} in the meeting`}>
+          <span className="bg-white/10 px-2.5 py-1 rounded-full font-medium inline-flex items-center gap-1.5" aria-label={t('{n} in the meeting', { n: count })}>
             <Icon name="users" className="w-4 h-4" /> {count}
           </span>
           <DataMeter getUsage={live.getUsage} quality={live.quality} audioOnly={live.audioOnly} onAudioOnly={changeAudioOnly}
             autoAudio={autoAudio} onAutoAudio={changeAutoAudio} />
-          {presenting && <span className="text-xs bg-brand text-ink font-bold px-2.5 py-1 rounded-full">Presenting</span>}
-          {info.lowBandwidth && <span className="hidden sm:inline text-xs bg-brand/25 text-brand px-2.5 py-1 rounded-full">Low-data</span>}
-          <button onClick={() => setSoundOn(!soundOn)} aria-pressed={soundOn} aria-label={soundOn ? 'Mute notification sounds' : 'Turn on notification sounds'}
+          {presenting && <span className="text-xs bg-brand text-ink font-bold px-2.5 py-1 rounded-full">{t('Presenting')}</span>}
+          {info.lowBandwidth && <span className="hidden sm:inline text-xs bg-brand/25 text-brand px-2.5 py-1 rounded-full">{t('Low-data')}</span>}
+          <button onClick={() => setSoundOn(!soundOn)} aria-pressed={soundOn} aria-label={soundOn ? t('Mute notification sounds') : t('Turn on notification sounds')}
             className="bg-white/10 hover:bg-white/20 w-9 h-9 rounded-full grid place-items-center">
             <Icon name={soundOn ? 'bell' : 'bellOff'} className="w-4 h-4" />
           </button>
           {tools.recordingBy && (
             <span className="bg-danger text-white text-xs font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5"
-              title={`${tools.recordingBy} is recording this meeting`} role="status">
+              title={t('{name} is recording this meeting', { name: tools.recordingBy })} role="status">
               <span className="w-2 h-2 rounded-full bg-white motion-safe:animate-pulse" /> REC{recording ? ` ${recLabel}` : ''}
             </span>
           )}
-          <button onClick={() => setPanel(panel === 'notes' ? null : 'notes')} aria-pressed={panel === 'notes'} aria-label="My notes" title="My notes"
+          <button onClick={() => setPanel(panel === 'notes' ? null : 'notes')} aria-pressed={panel === 'notes'} aria-label={t('My notes')} title={t('My notes')}
             className={`px-3 py-2 rounded-full inline-flex items-center gap-2 font-medium ${panel === 'notes' ? 'bg-brand text-ink' : 'bg-white/10 hover:bg-white/20'}`}>
-            <Icon name="note" className="w-4 h-4" /> <span className="hidden sm:inline">Notes</span>
+            <Icon name="note" className="w-4 h-4" /> <span className="hidden sm:inline">{t('Notes')}</span>
           </button>
-          <button onClick={() => setToolsOpen(!toolsOpen)} aria-expanded={toolsOpen} aria-haspopup="menu" aria-label="Meeting tools" title="Polls, Q&A and recording"
+          <button onClick={() => setToolsOpen(!toolsOpen)} aria-expanded={toolsOpen} aria-haspopup="menu" aria-label={t('Meeting tools')} title={t('Polls, Q&A and recording')}
             className={`relative px-3 py-2 rounded-full inline-flex items-center gap-2 font-medium ${toolsOpen || panel === 'poll' || panel === 'qa' ? 'bg-brand text-ink' : 'bg-white/10 hover:bg-white/20'}`}>
-            <Icon name="tools" className="w-4 h-4" /> <span className="hidden sm:inline">Tools</span>
+            <Icon name="tools" className="w-4 h-4" /> <span className="hidden sm:inline">{t('Tools')}</span>
             {(tools.unseenQuestions > 0 || (!isHost && tools.poll?.open && tools.poll.mine === undefined)) && (
               <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-danger text-white text-[10px] font-bold grid place-items-center">
                 {tools.unseenQuestions > 0 ? tools.unseenQuestions : '1'}
@@ -640,7 +644,7 @@ function LiveInner() {
             )}
           </button>
           <button onClick={copyInvite} className="bg-white/10 hover:bg-white/20 px-3 py-2 rounded-full inline-flex items-center gap-2 font-medium">
-            <Icon name={copied ? 'check' : 'copy'} className="w-4 h-4" /> <span className="hidden sm:inline">{copied ? 'Copied' : 'Invite'}</span>
+            <Icon name={copied ? 'check' : 'copy'} className="w-4 h-4" /> <span className="hidden sm:inline">{copied ? t('Copied') : t('Invite')}</span>
           </button>
         </div>
       </header>
@@ -661,8 +665,8 @@ function LiveInner() {
         <div role="status" className="relative z-10 flex justify-center mt-2 px-3">
           <div className="max-w-full bg-white/10 backdrop-blur rounded-full pl-4 pr-1.5 py-1.5 flex items-center gap-2 text-xs sm:text-sm">
             <Icon name="micOff" className="w-4 h-4 text-red-300 shrink-0" />
-            <span>Your mic and camera are off. Use the buttons below to turn them on.</span>
-            <button onClick={() => setHint(false)} aria-label="Dismiss"
+            <span>{t('Your mic and camera are off. Use the buttons below to turn them on.')}</span>
+            <button onClick={() => setHint(false)} aria-label={t('Dismiss')}
               className="w-8 h-8 rounded-full hover:bg-white/15 grid place-items-center shrink-0">
               <Icon name="x" className="w-4 h-4" />
             </button>
@@ -673,14 +677,14 @@ function LiveInner() {
       {audioBlocked && (
         <div className="relative z-10 flex justify-center mt-2 px-3">
           <button onClick={live.enableAudio} className="bg-brand text-ink font-bold px-4 py-2 rounded-full text-sm">
-            Tap to turn on sound
+            {t('Tap to turn on sound')}
           </button>
         </div>
       )}
 
       {status === 'error' && (
         <p className="relative z-10 text-center text-xs text-red-300 mt-2 px-4" role="alert">
-          The connection was lost. Check your internet connection and reload the page.
+          {t('The connection was lost. Check your internet connection and reload the page.')}
         </p>
       )}
 
@@ -694,13 +698,13 @@ function LiveInner() {
         {sharing && !full && (
           <button onClick={() => setFull(true)}
             className="fixed bottom-[5.25rem] sm:bottom-[6.75rem] right-3 z-20 bg-brand text-ink text-sm font-bold px-4 py-2.5 rounded-full shadow-2xl inline-flex items-center gap-2">
-            <Icon name="expand" className="w-4 h-4" /> Full view
+            <Icon name="expand" className="w-4 h-4" /> {t('Full view')}
           </button>
         )}
         {sharing && full ? (
           <PresenterStage
             track={localScreen}
-            label={`Presenting ${sourceLabel}`}
+            label={t('Presenting {what}', { what: sourceLabel })}
             peers={peers}
             raised={raised}
             slides={slides}
@@ -738,15 +742,15 @@ function LiveInner() {
             {presenterPeer.screen ? (
               <ShareStage
                 track={presenterPeer.screen}
-                label={`${presenterPeer.name} is presenting`}
+                label={t('{name} is presenting', { name: presenterPeer.name })}
                 className="rounded-[2rem] ring-1 ring-white/10 aspect-video lg:aspect-auto lg:h-[calc(100vh-12rem)]"
               />
             ) : (
               <div className="rounded-[2rem] bg-black ring-1 ring-white/10 aspect-video lg:aspect-auto lg:h-[calc(100vh-12rem)] grid place-items-center text-center px-6">
                 <div>
                   <Icon name="screen" className="w-12 h-12 mx-auto mb-3 text-brand" />
-                  <p className="text-xl font-bold">{presenterPeer.name} is presenting</p>
-                  <p className="text-sm text-white/55 mt-2">Loading their screen…</p>
+                  <p className="text-xl font-bold">{t('{name} is presenting', { name: presenterPeer.name })}</p>
+                  <p className="text-sm text-white/55 mt-2">{t('Loading their screen...')}</p>
                 </div>
               </div>
             )}
@@ -762,7 +766,7 @@ function LiveInner() {
           <>
             {selfTile(false)}
             <p className="text-sm text-white/55 text-center">
-              Waiting for others. Share the code <span className="font-mono tracking-widest text-white">{code}</span> to invite them.
+              {t('Waiting for others. Share this code to invite them:')} <span className="font-mono tracking-widest text-white">{code}</span>
             </p>
           </>
         ) : (
@@ -795,20 +799,20 @@ function LiveInner() {
           onClose={() => setToolsOpen(false)}
           onPick={pickTool}
           items={[
-            { id: 'poll', icon: 'poll', label: 'Polls', hint: isHost ? 'Ask a question, everyone taps an answer' : (tools.poll?.open ? 'A poll is open: answer it' : 'See the current poll'), badge: !isHost && tools.poll?.open && tools.poll.mine === undefined ? 1 : 0 },
-            { id: 'qa', icon: 'qa', label: 'Q&A', hint: 'Ask questions and vote for the best ones', badge: tools.unseenQuestions },
+            { id: 'poll', icon: 'poll', label: t('Polls'), hint: isHost ? t('Ask a question, everyone taps an answer') : (tools.poll?.open ? t('A poll is open: answer it') : t('See the current poll')), badge: !isHost && tools.poll?.open && tools.poll.mine === undefined ? 1 : 0 },
+            { id: 'qa', icon: 'qa', label: t('Q&A'), hint: t('Ask questions and vote for the best ones'), badge: tools.unseenQuestions },
             ...(isHost && recSupported ? [{
               id: 'record', icon: 'record', danger: !!recording,
-              label: recording ? `Stop recording (${recLabel})` : 'Record',
-              hint: recording ? 'Saves the video to this computer' : 'Saved on this computer only. Everyone sees REC.',
+              label: recording ? t('Stop recording ({time})', { time: recLabel }) : t('Record'),
+              hint: recording ? t('Saves the video to this computer') : t('Saved on this computer only. Everyone sees REC.'),
             }] : []),
             ...(isHost
-              ? [{ id: 'captions', icon: 'captions', label: captions.on ? 'Turn captions off' : 'Live captions', hint: captions.on ? 'Captions are on for everyone' : 'Speech shown as text for everyone' }]
+              ? [{ id: 'captions', icon: 'captions', label: captions.on ? t('Turn captions off') : t('Live captions'), hint: captions.on ? t('Captions are on for everyone') : t('Speech shown as text for everyone') }]
               : captions.on
-                ? [{ id: 'captions', icon: 'captions', label: captions.hidden ? 'Show captions' : 'Hide captions', hint: 'Captions are on in this meeting' }]
+                ? [{ id: 'captions', icon: 'captions', label: captions.hidden ? t('Show captions') : t('Hide captions'), hint: t('Captions are on in this meeting') }]
                 : []),
-            { id: 'agenda', icon: 'agenda', label: 'Agenda', hint: tools.agenda.length ? `${tools.agenda.filter((a) => a.done).length} of ${tools.agenda.length} points done` : (isHost ? 'Plan the points to cover' : 'See what will be covered') },
-            { id: 'notes', icon: 'note', label: 'My notes', hint: 'Private notes, saved to your account' },
+            { id: 'agenda', icon: 'agenda', label: t('Agenda'), hint: tools.agenda.length ? t('{done} of {total} points done', { done: tools.agenda.filter((a) => a.done).length, total: tools.agenda.length }) : (isHost ? t('Plan the points to cover') : t('See what will be covered')) },
+            { id: 'notes', icon: 'note', label: t('My notes'), hint: t('Private notes, saved to your account') },
           ]}
         />
       )}
@@ -863,10 +867,10 @@ function LiveInner() {
 
       {reactOpen && (
         <div className="fixed bottom-[4.75rem] sm:bottom-24 inset-x-0 flex justify-center z-30 px-3 pb-[env(safe-area-inset-bottom)]">
-          <div role="group" aria-label="Reactions" className="bg-white text-ink rounded-3xl p-2 flex flex-col gap-1.5 shadow-2xl">
+          <div role="group" aria-label={t('Reactions')} className="bg-white text-ink rounded-3xl p-2 flex flex-col gap-1.5 shadow-2xl">
             <div className="flex gap-1 justify-center">
               {QUICK.map((e) => (
-                <button key={e} onClick={() => { pushFloater(e, 'You'); live.sendReaction(e); }} aria-label={`React ${e}`}
+                <button key={e} onClick={() => { pushFloater(e, t('You')); live.sendReaction(e); }} aria-label={t('React {emoji}', { emoji: e })}
                   className="w-10 h-10 rounded-full text-xl hover:bg-sand active:scale-90 transition">
                   {e}
                 </button>
@@ -874,7 +878,7 @@ function LiveInner() {
             </div>
             <button onClick={toggleHand} aria-pressed={handUp}
               className={`w-full h-10 rounded-full font-semibold text-sm transition inline-flex items-center justify-center gap-2 ${handUp ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
-              <Icon name="hand" className="w-4 h-4" /> {handUp ? 'Lower hand' : 'Raise hand'}
+              <Icon name="hand" className="w-4 h-4" /> {handUp ? t('Lower hand') : t('Raise hand')}
             </button>
           </div>
         </div>
@@ -882,11 +886,11 @@ function LiveInner() {
 
       <footer className="fixed bottom-3 sm:bottom-5 inset-x-0 flex justify-center z-20 px-3 pb-[env(safe-area-inset-bottom)]">
         <div className="bg-white text-ink rounded-full p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2 shadow-2xl">
-          <button onClick={live.toggleMic} aria-label={micOn ? 'Mute microphone' : 'Unmute microphone'} aria-pressed={!micOn}
+          <button onClick={live.toggleMic} aria-label={micOn ? t('Mute microphone') : t('Unmute microphone')} aria-pressed={!micOn}
             className={`${ctrl} ${micOn ? 'bg-sand hover:bg-ink/10' : 'bg-danger text-white'}`}>
             <Icon name={micOn ? 'mic' : 'micOff'} />
           </button>
-          <button onClick={live.toggleCam} aria-label={camOn ? 'Turn off camera' : 'Turn on camera'} aria-pressed={!camOn}
+          <button onClick={live.toggleCam} aria-label={camOn ? t('Turn off camera') : t('Turn on camera')} aria-pressed={!camOn}
             className={`${ctrl} ${camOn ? 'bg-sand hover:bg-ink/10' : 'bg-danger text-white'}`}>
             <Icon name={camOn ? 'video' : 'videoOff'} />
           </button>
@@ -895,7 +899,7 @@ function LiveInner() {
             className={`${ctrl} disabled:opacity-35 disabled:cursor-not-allowed ${sharing || presentOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
             <Icon name="screen" />
           </button>
-          <button onClick={toggleReact} aria-label="Reactions and raise hand" aria-pressed={reactOpen}
+          <button onClick={toggleReact} aria-label={t('Reactions and raise hand')} aria-pressed={reactOpen}
             className={`${ctrl} ${reactOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
             <Icon name="smile" />
             {handUp && (
@@ -904,28 +908,28 @@ function LiveInner() {
               </span>
             )}
           </button>
-          <button onClick={toggleChat} aria-label="Type a message" aria-pressed={composerOpen}
+          <button onClick={toggleChat} aria-label={t('Type a message')} aria-pressed={composerOpen}
             className={`${ctrl} ${composerOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
             <Icon name="chat" />
           </button>
           <button onClick={isOwner ? () => setLeaveOpen(!leaveOpen) : leave} aria-expanded={isOwner ? leaveOpen : undefined}
-            className="h-10 sm:h-12 px-3.5 sm:px-6 rounded-full bg-danger text-white font-semibold hover:brightness-110">Leave</button>
+            className="h-10 sm:h-12 px-3.5 sm:px-6 rounded-full bg-danger text-white font-semibold hover:brightness-110">{t('Leave')}</button>
         </div>
       </footer>
 
       {isOwner && leaveOpen && (
         <div className="fixed bottom-[4.75rem] sm:bottom-24 inset-x-0 flex justify-center z-30 px-3 pb-[env(safe-area-inset-bottom)]">
-          <div role="menu" aria-label="Leave options" className="bg-white text-ink rounded-3xl p-2 shadow-2xl w-full max-w-xs space-y-1.5">
+          <div role="menu" aria-label={t('Leave options')} className="bg-white text-ink rounded-3xl p-2 shadow-2xl w-full max-w-xs space-y-1.5">
             <button role="menuitem" onClick={leave}
               className="w-full h-12 rounded-2xl bg-sand hover:bg-ink/10 font-semibold text-sm">
-              Leave meeting
-              <span className="block text-xs font-normal text-ink/55 -mt-0.5">Others can keep talking</span>
+              {t('Leave meeting')}
+              <span className="block text-xs font-normal text-ink/55 -mt-0.5">{t('Others can keep talking')}</span>
             </button>
             <button role="menuitem" onClick={endForEveryone} disabled={ending}
               className="w-full h-12 rounded-2xl bg-danger text-white hover:brightness-110 font-semibold text-sm disabled:opacity-60">
-              {ending ? 'Ending...' : 'End meeting for everyone'}
+              {ending ? t('Ending...') : t('End meeting for everyone')}
             </button>
-            <button onClick={() => setLeaveOpen(false)} className="w-full h-9 text-sm text-ink/60 underline">Cancel</button>
+            <button onClick={() => setLeaveOpen(false)} className="w-full h-9 text-sm text-ink/60 underline">{t('Cancel')}</button>
           </div>
         </div>
       )}
