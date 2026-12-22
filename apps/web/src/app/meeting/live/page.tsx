@@ -13,6 +13,8 @@ import { PresenterStage } from '@/components/PresenterStage';
 import { NotesPanel } from '@/components/NotesPanel';
 import { PollPanel, PollPopup } from '@/components/PollPanel';
 import { QAPanel } from '@/components/QAPanel';
+import { AgendaPanel } from '@/components/AgendaPanel';
+import type { AgendaItem } from '@/lib/api';
 import { ToolsMenu } from '@/components/ToolsMenu';
 import { useMeetingTools } from '@/lib/meetingTools';
 import { canRecord, startLocalRecording } from '@/lib/recorder';
@@ -88,7 +90,7 @@ function LiveInner() {
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [ending, setEnding] = useState(false);
   const [meetingEnded, setMeetingEnded] = useState(false);
-  const [panel, setPanel] = useState<null | 'notes' | 'poll' | 'qa'>(null);
+  const [panel, setPanel] = useState<null | 'notes' | 'poll' | 'qa' | 'agenda'>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [recording, setRecording] = useState<LocalRecording | null>(null);
   const [recSeconds, setRecSeconds] = useState(0);
@@ -193,7 +195,55 @@ function LiveInner() {
   function pickTool(id: string) {
     setToolsOpen(false);
     if (id === 'record') { void toggleRecording(); return; }
-    setPanel(panel === id ? null : (id as 'notes' | 'poll' | 'qa'));
+    setPanel(panel === id ? null : (id as 'notes' | 'poll' | 'qa' | 'agenda'));
+  }
+
+  /* ---------- host: attendance register ---------- */
+  const presentRef = useRef<{ identity: string; name: string; host?: boolean }[]>([]);
+  presentRef.current = live.myId
+    ? [{ identity: live.myId, name: info?.displayName ?? 'Host', host: true }]
+        .concat(peers.map((p) => ({ identity: p.id, name: p.name, host: p.host })))
+    : [];
+  const peerKey = peers.map((p) => p.id).join(',');
+  useEffect(() => {
+    if (!isHost || status !== 'connected' || !live.myId) return;
+    const report = () => { api.putAttendance(code, presentRef.current).catch(() => {}); };
+    report();
+    const t = setInterval(report, 30_000);
+    return () => clearInterval(t);
+  }, [isHost, status, live.myId, peerKey, code]);
+
+  /* ---------- host: keep poll results and Q&A for the summary ---------- */
+  const savedPolls = useRef(new Set<string>());
+  useEffect(() => {
+    const p = tools.poll;
+    if (!isHost || !p || p.open || savedPolls.current.has(p.id)) return;
+    savedPolls.current.add(p.id);
+    api.saveRecap(code, { polls: [{ id: p.id, question: p.question, options: p.options, counts: p.counts ?? p.options.map(() => 0) }] }).catch(() => {});
+  }, [isHost, tools.poll, code]);
+
+  const questionsForRecap = () => tools.questions.map((q) => ({ text: q.text, author: q.author, votes: q.votes.length, answered: q.answered }));
+  useEffect(() => {
+    if (!isHost || tools.questions.length === 0) return;
+    const t = setTimeout(() => { api.saveRecap(code, { questions: questionsForRecap() }).catch(() => {}); }, 4000);
+    return () => clearTimeout(t);
+  }, [isHost, tools.questions, code]); // eslint-disable-line
+
+  /* ---------- host: agenda changes are saved to the meeting ---------- */
+  const agendaTimer = useRef<any>(null);
+  function changeAgenda(items: AgendaItem[]) {
+    tools.updateAgenda(items);
+    clearTimeout(agendaTimer.current);
+    agendaTimer.current = setTimeout(() => { api.saveAgenda(code, items).catch(() => {}); }, 700);
+  }
+
+  /** Host leaving: close the attendance register and save the Q&A. */
+  async function wrapUpAsHost() {
+    if (!isHost) return;
+    await Promise.all([
+      api.putAttendance(code, []).catch(() => {}),
+      tools.questions.length ? api.saveRecap(code, { questions: questionsForRecap() }).catch(() => {}) : Promise.resolve(),
+    ]);
   }
 
   const recLabel = `${Math.floor(recSeconds / 60)}:${String(recSeconds % 60).padStart(2, '0')}`;
@@ -229,7 +279,10 @@ function LiveInner() {
 
   useEffect(() => {
     if (!code) return;
-    api.getMeeting(code).then((m) => setTitle(m?.title ?? '')).catch(() => {});
+    api.getMeeting(code).then((m) => {
+      setTitle(m?.title ?? '');
+      if (Array.isArray(m?.agenda)) toolsRef.current?.loadAgenda(m.agenda);
+    }).catch(() => {});
   }, [code]);
 
   /* Removed or turned away: check whether the host ended the meeting for everyone. */
@@ -354,6 +407,7 @@ function LiveInner() {
   }
   function leave() {
     setLeaveOpen(false);
+    void wrapUpAsHost();
     recording?.stop();
     stopPresenting();
     live.leave();
@@ -366,6 +420,7 @@ function LiveInner() {
     stopPresenting();
     /* Mark it ended first, so the people being removed see "The host ended the meeting". */
     await api.endMeeting(code).catch(() => {});
+    await wrapUpAsHost();
     await live.removeEveryone().catch(() => {});
     live.leave();
     router.push('/');
@@ -669,12 +724,16 @@ function LiveInner() {
               label: recording ? `Stop recording (${recLabel})` : 'Record',
               hint: recording ? 'Saves the video to this computer' : 'Saved on this computer only. Everyone sees REC.',
             }] : []),
+            { id: 'agenda', icon: 'agenda', label: 'Agenda', hint: tools.agenda.length ? `${tools.agenda.filter((a) => a.done).length} of ${tools.agenda.length} points done` : (isHost ? 'Plan the points to cover' : 'See what will be covered') },
             { id: 'notes', icon: 'note', label: 'My notes', hint: 'Private notes, saved to your account' },
           ]}
         />
       )}
 
       {panel === 'notes' && <NotesPanel code={code} title={title} onClose={() => setPanel(null)} />}
+      {panel === 'agenda' && (
+        <AgendaPanel isHost={isHost} items={tools.agenda} onChange={changeAgenda} onClose={() => setPanel(null)} />
+      )}
       {panel === 'poll' && (
         <PollPanel
           isHost={isHost} poll={tools.poll} peerCount={peers.length}

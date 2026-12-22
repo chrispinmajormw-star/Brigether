@@ -38,6 +38,7 @@ export default function CreatePage() {
   const [start, setStart] = useState('');
   const [duration, setDuration] = useState(60);
   const [emailsRaw, setEmailsRaw] = useState('');
+  const [agendaRaw, setAgendaRaw] = useState('');
   const [meeting, setMeeting] = useState<any>(null);
   const [invitedCount, setInvitedCount] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -46,6 +47,10 @@ export default function CreatePage() {
 
   const emails = useMemo(() => parseEmails(emailsRaw), [emailsRaw]);
   const badEmails = emails.filter((e) => !EMAIL_RE.test(e));
+  const agendaPoints = useMemo(
+    () => agendaRaw.split('\n').map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean).slice(0, 20),
+    [agendaRaw],
+  );
   const minStart = useMemo(() => toLocalInput(new Date(Date.now() + 5 * 60 * 1000)), []);
 
   async function create(e: React.FormEvent) {
@@ -79,6 +84,7 @@ export default function CreatePage() {
         scheduledEnd,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         invitees: emails.length ? emails : undefined,
+        agenda: agendaPoints.length ? agendaPoints : undefined,
       });
       setInvitedCount(emails.length);
       setMeeting(m);
@@ -99,7 +105,7 @@ export default function CreatePage() {
 
   function reset() {
     setMeeting(null); setTitle(''); setWhen('now'); setStart(''); setDuration(60);
-    setEmailsRaw(''); setInvitedCount(0);
+    setEmailsRaw(''); setInvitedCount(0); setAgendaRaw('');
   }
 
   if (loading) return <AppShell><p className="text-ink/50">Loading...</p></AppShell>;
@@ -159,6 +165,15 @@ export default function CreatePage() {
                 : `${emails.length} ${emails.length === 1 ? 'person' : 'people'} will get an email invite${when === 'later' ? ' and a reminder 15 minutes before' : ''}.`}
               {badEmails.length > 0 && <span className="text-danger"> {badEmails.length} invalid.</span>}
             </span>
+          </label>
+
+          <label className="block">
+            <span className="text-sm font-semibold">Agenda <span className="font-normal text-ink/50">(optional, one point per line)</span></span>
+            <textarea className="input mt-1.5 min-h-[88px]" placeholder={'Welcome and introductions\nBudget update\nNext steps'}
+              value={agendaRaw} onChange={(e) => setAgendaRaw(e.target.value)} />
+            {agendaPoints.length > 0 && (
+              <span className="block text-xs text-ink/50 mt-1">{agendaPoints.length} {agendaPoints.length === 1 ? 'point' : 'points'}. People you invite with a Brigether account can add to it.</span>
+            )}
           </label>
 
           <button className="btn-accent w-full" disabled={busy}>

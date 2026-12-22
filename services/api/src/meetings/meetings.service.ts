@@ -10,6 +10,15 @@ function generateCode(): string {
   return out;
 }
 
+/** Fields anyone with the code may see (no recap, no internal fields). */
+const PUBLIC_FIELDS = {
+  id: true, code: true, title: true, hostId: true, status: true, scheduledStart: true, scheduledEnd: true,
+  timezone: true, lowBandwidthDefault: true, recordingEnabled: true, agenda: true, createdAt: true,
+} as const;
+
+export type AgendaItem = { id: string; text: string; done: boolean; by?: string };
+export const agendaId = () => Math.random().toString(36).slice(2, 10);
+
 function normalizeEmails(list?: string[]): string[] {
   if (!list) return [];
   return Array.from(new Set(list.map((e) => e.trim().toLowerCase()).filter(Boolean)));
@@ -37,6 +46,9 @@ export class MeetingsService {
         lowBandwidthDefault: dto.lowBandwidthDefault ?? false,
         status: dto.scheduledStart ? 'scheduled' : 'live',
         invites: invitees.length ? { create: invitees.map((email) => ({ email })) } : undefined,
+        agenda: dto.agenda?.length
+          ? dto.agenda.map((t) => t.trim()).filter(Boolean).map((text) => ({ id: agendaId(), text, done: false }))
+          : undefined,
       },
       include: { invites: { select: { email: true } } },
     });
@@ -50,7 +62,7 @@ export class MeetingsService {
   }
 
   async byCode(code: string) {
-    const m = await this.prisma.meeting.findUnique({ where: { code: code.toUpperCase() } });
+    const m = await this.prisma.meeting.findUnique({ where: { code: code.toUpperCase() }, select: PUBLIC_FIELDS });
     if (!m) throw new NotFoundException('Meeting not found');
     return m;
   }
@@ -101,6 +113,7 @@ export class MeetingsService {
       scheduledEnd: m.scheduledEnd,
       timezone: m.timezone,
       hostName: m.host?.displayName ?? 'Someone',
+      agenda: m.agenda ?? [],
       myResponse: response,
       counts: {
         invited: m.invites.length,

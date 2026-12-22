@@ -58,8 +58,11 @@ model Meeting {
   reminderSentAt     DateTime?
   createdAt          DateTime @default(now())
   host               User?    @relation("MeetingHost", fields: [hostId], references: [id])
+  agenda             Json?
+  recap              Json?
   invites            MeetingInvite[]
   notes              MeetingNote[]
+  attendance         Attendance[]
   workspace          Workspace? @relation(fields: [workspaceId], references: [id])
   @@index([workspaceId, scheduledStart])
 }
@@ -87,4 +90,17 @@ model MeetingNote {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([meetingId, userId])
   @@index([userId, updatedAt])
+}
+
+model Attendance {
+  id         String    @id @default(uuid())
+  meetingId  String
+  identity   String
+  name       String
+  isHost     Boolean   @default(false)
+  joinedAt   DateTime  @default(now())
+  leftAt     DateTime?
+  lastSeenAt DateTime  @default(now())
+  meeting    Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  @@index([meetingId, identity])
 }

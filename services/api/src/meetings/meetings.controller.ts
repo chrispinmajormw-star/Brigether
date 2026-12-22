@@ -1,12 +1,17 @@
-import { Controller, Get, Post, Param, Body, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Put, Param, Body, Req, UseGuards } from '@nestjs/common';
 import { JwtGuard } from '../auth/jwt.guard';
 import { MeetingsService } from './meetings.service';
 import { LivekitService } from './livekit.service';
-import { CreateMeetingDto, RsvpDto } from './dto';
+import { AgendaDto, AttendanceDto, CreateMeetingDto, RecapDto, RsvpDto, SuggestAgendaDto } from './dto';
+import { RecapService } from './recap.service';
 
 @Controller('meetings')
 export class MeetingsController {
-  constructor(private readonly meetingsService: MeetingsService, private readonly livekitService: LivekitService) {}
+  constructor(
+    private readonly meetingsService: MeetingsService,
+    private readonly livekitService: LivekitService,
+    private readonly recap: RecapService,
+  ) {}
 
   @UseGuards(JwtGuard)
   @Post()
@@ -62,5 +67,39 @@ export class MeetingsController {
   @Post(':code/cancel')
   cancel(@Req() req: any, @Param('code') code: string) {
     return this.meetingsService.cancel(code, req.user.id);
+  }
+
+  /* ---------- attendance, agenda and the after-meeting summary ---------- */
+
+  /** The host's browser reports who is in the meeting; the server keeps the register. */
+  @UseGuards(JwtGuard)
+  @Put(':code/attendance')
+  attendance(@Req() req: any, @Param('code') code: string, @Body() dto: AttendanceDto) {
+    return this.recap.attendance(code, req.user.id, dto.present);
+  }
+
+  @UseGuards(JwtGuard)
+  @Get(':code/summary')
+  summary(@Req() req: any, @Param('code') code: string) {
+    return this.recap.summary(code, req.user.id);
+  }
+
+  @UseGuards(JwtGuard)
+  @Put(':code/recap')
+  saveRecap(@Req() req: any, @Param('code') code: string, @Body() dto: RecapDto) {
+    return this.recap.saveRecap(code, req.user.id, dto);
+  }
+
+  @UseGuards(JwtGuard)
+  @Put(':code/agenda')
+  saveAgenda(@Req() req: any, @Param('code') code: string, @Body() dto: AgendaDto) {
+    return this.recap.saveAgenda(code, req.user.id, dto.items);
+  }
+
+  /** The host or anyone invited (with an account) can add a point before the meeting. */
+  @UseGuards(JwtGuard)
+  @Post(':code/agenda')
+  suggestAgenda(@Req() req: any, @Param('code') code: string, @Body() dto: SuggestAgendaDto) {
+    return this.recap.suggestAgenda(code, req.user.id, dto.text);
   }
 }

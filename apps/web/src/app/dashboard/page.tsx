@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
-import type { InvitedMeeting } from '@/lib/api';
+import type { AgendaItem, InvitedMeeting } from '@/lib/api';
+import { AgendaList } from '@/components/AgendaPanel';
 import { useAuth } from '@/lib/useAuth';
 import { AppShell } from '@/components/AppShell';
 import { Door } from '@/components/Door';
@@ -31,6 +32,48 @@ function whenText(m: any): { main: string; hint: string } {
   else if (days === 1) hint = 'Tomorrow';
   else hint = `In ${days} days`;
   return { main, hint };
+}
+
+/* Agenda on an upcoming meeting card: see the points, and add one (host or invited). */
+function AgendaBox({ code, items, onChanged }: { code: string; items: AgendaItem[]; onChanged: (a: AgendaItem[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    if (!text.trim()) return;
+    setBusy(true); setErr(null);
+    try {
+      const r = await api.suggestAgenda(code, text.trim());
+      onChanged(r.agenda);
+      setText('');
+    } catch (e: any) { setErr(e.message ?? 'Could not add it'); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <div className="mt-2">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="text-xs font-semibold inline-flex items-center gap-1 text-ink/70 hover:text-ink">
+        <Icon name="agenda" className="w-3.5 h-3.5" /> {items.length ? `Agenda (${items.length})` : 'Add an agenda'}
+        <Icon name="chevronDown" className={`w-3.5 h-3.5 transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="mt-2 space-y-2">
+          <AgendaList items={items} canEdit={false} />
+          <form onSubmit={add} className="flex gap-2">
+            <input className="input !py-2 text-sm" value={text} maxLength={150} placeholder="Suggest a point" aria-label="Suggest an agenda point"
+              onChange={(e) => setText(e.target.value)} />
+            <button className="h-10 px-3 rounded-full bg-ink text-white text-xs font-semibold shrink-0 disabled:opacity-40" disabled={busy || !text.trim()}>
+              {busy ? 'Adding...' : 'Add'}
+            </button>
+          </form>
+          {err && <p className="text-xs text-danger">{err}</p>}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -208,6 +251,12 @@ export default function DashboardPage() {
                       })}
                     </div>
                   )}
+
+                  <AgendaBox code={m.code} items={Array.isArray(m.agenda) ? m.agenda : []}
+                    onChanged={(agenda) => {
+                      if (item.kind === 'host') setMeetings((list) => list.map((x) => (x.code === m.code ? { ...x, agenda } : x)));
+                      else setInvited((list) => list.map((x) => (x.code === m.code ? { ...x, agenda } : x)));
+                    }} />
                 </li>
               );
             })}
@@ -232,6 +281,9 @@ export default function DashboardPage() {
                 </div>
                 {m.status !== 'cancelled' && (
                   <div className="flex gap-2 shrink-0">
+                    <button onClick={() => router.push(`/meeting/summary?code=${m.code}`)} aria-label="Meeting summary" title="Summary: attendance, polls, Q&A" className={roundBtn}>
+                      <Icon name="summary" className="w-4 h-4" />
+                    </button>
                     <button onClick={() => copyLink(m.code)} aria-label="Copy invite link" className={roundBtn}>
                       <Icon name={copied === m.code ? 'check' : 'copy'} className="w-4 h-4" />
                     </button>

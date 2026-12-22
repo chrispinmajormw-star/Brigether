@@ -3,12 +3,23 @@ import { updateDisplayName, clearMyMeetings as clearDemoMeetings, deleteMyAccoun
 
 const DEMO = process.env.NEXT_PUBLIC_DEMO === 'true';
 
+export type AgendaItem = { id: string; text: string; done: boolean; by?: string };
+export type Present = { identity: string; name: string; host?: boolean };
+export type RecapPoll = { id: string; question: string; options: string[]; counts: number[]; at?: string };
+export type RecapQuestion = { text: string; author: string | null; votes: number; answered: boolean };
+export type MeetingSummary = {
+  code: string; title: string; status: string; createdAt: string;
+  scheduledStart: string | null; scheduledEnd: string | null; timezone: string;
+  agenda: AgendaItem[]; invites: { email: string; response: string | null }[];
+  attendance: { name: string; isHost: boolean; joinedAt: string; leftAt: string; stillIn: boolean }[];
+  polls: RecapPoll[]; questions: RecapQuestion[];
+};
 export type Note = { content: string; updatedAt: string | null };
 export type NoteItem = { code: string; title: string; meetingDate: string; content: string; updatedAt: string };
 export type InvitedMeeting = {
   id: string; code: string; title: string; status: string;
   scheduledStart: string | null; scheduledEnd: string | null; timezone: string;
-  hostName: string; myResponse: 'going' | 'declined' | null;
+  hostName: string; myResponse: 'going' | 'declined' | null; agenda: AgendaItem[];
   counts: { invited: number; going: number; declined: number };
 };
 
@@ -51,7 +62,7 @@ const realApi = {
     req<{ user: any }>('/auth/login', { method: 'POST', body: JSON.stringify(b) }),
   logout: () => req<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
   me: () => req<{ id: string; email: string; displayName: string }>('/auth/me'),
-  createMeeting: (b: { title: string; scheduledStart?: string; scheduledEnd?: string; timezone?: string; invitees?: string[] }) =>
+  createMeeting: (b: { title: string; scheduledStart?: string; scheduledEnd?: string; timezone?: string; invitees?: string[]; agenda?: string[] }) =>
     req<any>('/meetings', { method: 'POST', body: JSON.stringify(b) }),
   myMeetings: () => req<any[]>('/meetings/mine'),
   getMeeting: (code: string) => req<any>(`/meetings/${code}`),
@@ -71,6 +82,15 @@ const realApi = {
   rsvp: (code: string, response: 'going' | 'declined') =>
     req<{ ok: boolean; response: string }>(`/meetings/${code}/rsvp`, { method: 'POST', body: JSON.stringify({ response }) }),
   myNotes: () => req<NoteItem[]>('/notes'),
+  meetingSummary: (code: string) => req<MeetingSummary>(`/meetings/${code}/summary`),
+  putAttendance: (code: string, present: Present[]) =>
+    req<{ ok: boolean }>(`/meetings/${code}/attendance`, { method: 'PUT', body: JSON.stringify({ present }) }),
+  saveRecap: (code: string, b: { polls?: RecapPoll[]; questions?: RecapQuestion[] }) =>
+    req<{ ok: boolean }>(`/meetings/${code}/recap`, { method: 'PUT', body: JSON.stringify(b) }),
+  saveAgenda: (code: string, items: AgendaItem[]) =>
+    req<{ agenda: AgendaItem[] }>(`/meetings/${code}/agenda`, { method: 'PUT', body: JSON.stringify({ items }) }),
+  suggestAgenda: (code: string, text: string) =>
+    req<{ agenda: AgendaItem[] }>(`/meetings/${code}/agenda`, { method: 'POST', body: JSON.stringify({ text }) }),
   getNote: (code: string) => req<Note>(`/notes/${code}`),
   saveNote: (code: string, content: string) =>
     req<Note>(`/notes/${code}`, { method: 'PUT', body: JSON.stringify({ content }) }),
@@ -165,6 +185,14 @@ const demoApi: typeof realApi = {
   async reopenMeeting() { return { ok: true }; },
   async invitedMeetings() { return []; },
   async rsvp(_code, response) { return { ok: true, response }; },
+  async meetingSummary(code) {
+    return { code, title: 'Meeting', status: 'ended', createdAt: new Date().toISOString(), scheduledStart: null, scheduledEnd: null,
+      timezone: 'Africa/Blantyre', agenda: [], invites: [], attendance: [], polls: [], questions: [] };
+  },
+  async putAttendance() { return { ok: true }; },
+  async saveRecap() { return { ok: true }; },
+  async saveAgenda(_code, items) { return { agenda: items }; },
+  async suggestAgenda() { return { agenda: [] }; },
   async myNotes() {
     const all = ls.get<Record<string, any>>('bg:notes', {});
     return Object.entries(all).map(([code, n]) => ({ code, title: 'Meeting ' + code, meetingDate: n.updatedAt, content: n.content, updatedAt: n.updatedAt }));

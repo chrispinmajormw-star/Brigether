@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useRef, useState } from 'react';
+import type { AgendaItem } from './api';
 
 /*
   Polls, Q&A and the recording notice, shared over LiveKit data messages.
@@ -51,9 +52,10 @@ export function useMeetingTools(opts: {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [recordingBy, setRecordingBy] = useState<string | null>(null);
   const [unseenQuestions, setUnseenQuestions] = useState(0);
+  const [agenda, setAgenda] = useState<AgendaItem[]>([]);
 
-  const ref = useRef({ isHost, myId, poll, questions, recordingBy, onEvent: opts.onEvent });
-  ref.current = { isHost, myId, poll, questions, recordingBy, onEvent: opts.onEvent };
+  const ref = useRef({ isHost, myId, poll, questions, recordingBy, agenda, onEvent: opts.onEvent });
+  ref.current = { isHost, myId, poll, questions, recordingBy, agenda, onEvent: opts.onEvent };
 
   const publicPoll = (p: PollView) => ({
     id: p.id, question: p.question, options: p.options, open: p.open, shared: !!p.shared,
@@ -134,6 +136,15 @@ export function useMeetingTools(opts: {
     send({ type: 't:rec', on, name: myName });
   }, [send, myName]);
 
+  /* ---------- agenda ---------- */
+  const loadAgenda = useCallback((items: AgendaItem[]) => { setAgenda(Array.isArray(items) ? items : []); }, []);
+
+  /** Host changes the agenda: everyone in the meeting sees it at once. */
+  const updateAgenda = useCallback((items: AgendaItem[]) => {
+    setAgenda(items);
+    send({ type: 't:agenda', items: items.slice(0, 30) });
+  }, [send]);
+
   /* ---------- host: bring someone who just joined up to date ---------- */
   const syncLateJoiner = useCallback(() => {
     const c = ref.current;
@@ -145,6 +156,7 @@ export function useMeetingTools(opts: {
         poll: r.poll ? publicPoll(r.poll) : null,
         questions: r.questions.slice(-40).map((q) => ({ id: q.id, text: q.text, author: q.author, authorId: q.authorId, votes: q.votes.slice(0, 200), answered: q.answered, at: q.at })),
         rec: r.recordingBy ? { on: true, name: r.recordingBy } : null,
+        agenda: r.agenda.slice(0, 30),
       });
     }, 1200);
   }, [send]);
@@ -208,8 +220,13 @@ export function useMeetingTools(opts: {
         setRecordingBy(m.on ? String(m.name || from.name) : null);
         c.onEvent?.(m.on ? `${m.name || from.name} started recording` : 'Recording stopped');
         return;
+      case 't:agenda':
+        if (!from.host || !Array.isArray(m.items)) return;
+        setAgenda(m.items.slice(0, 30).map((i: any) => ({ id: String(i.id), text: String(i.text).slice(0, 150), done: !!i.done, by: i.by ? String(i.by) : undefined })));
+        return;
       case 't:sync':
         if (!from.host || c.isHost) return;
+        if (Array.isArray(m.agenda)) setAgenda(m.agenda);
         if (m.poll) {
           setPoll((p) => ({
             id: String(m.poll.id), question: String(m.poll.question), options: (m.poll.options ?? []).map(String),
@@ -233,7 +250,7 @@ export function useMeetingTools(opts: {
   }, []);
 
   return {
-    poll, questions, recordingBy, unseenQuestions,
+    poll, questions, recordingBy, unseenQuestions, agenda, loadAgenda, updateAgenda,
     startPoll, endPoll, clearPoll, vote,
     ask, upvote, markAnswered, dismiss, seenQuestions,
     announceRecording, syncLateJoiner, handle,
