@@ -89,12 +89,12 @@ export function AuthPanel({ children, title, subtitle }: { children: React.React
   const t = useT();
   return (
     <Panel className="md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <div className="hidden md:flex flex-col bg-ink text-white p-8 lg:p-10 relative overflow-hidden">
+      <div className="hidden md:flex flex-col bg-ink text-white p-8 relative overflow-hidden">
         <div aria-hidden="true" className="absolute -right-24 -bottom-24 w-72 h-72 rounded-full border border-white/10" />
         <div aria-hidden="true" className="absolute -right-10 -bottom-10 w-44 h-44 rounded-full border border-white/10" />
         <Link href="/" className="self-start"><Logo text light size="w-8 h-8" /></Link>
-        <p className="text-3xl font-extrabold tracking-tight mt-10 leading-tight">{t('Meetings that work on any connection.')}</p>
-        <ul className="mt-8 space-y-4 relative">
+        <p className="text-2xl lg:text-3xl font-extrabold tracking-tight mt-8 leading-tight">{t('Meetings that work on any connection.')}</p>
+        <ul className="mt-6 space-y-3.5 relative">
           {POINTS.map((p) => (
             <li key={p.icon} className="flex items-start gap-3">
               <span className="w-9 h-9 rounded-xl bg-white/10 text-brand grid place-items-center shrink-0"><Icon name={p.icon} className="w-4 h-4" /></span>
@@ -106,9 +106,11 @@ export function AuthPanel({ children, title, subtitle }: { children: React.React
           ))}
         </ul>
       </div>
-      <div className="p-6 sm:p-8 lg:p-10">
+      <div className="p-6 sm:p-8">
+        {/* On phones the dark side is hidden, so the logo (a way back home) sits above the form. */}
+        <Link href="/" className="md:hidden inline-block mb-4"><Logo text size="w-8 h-8" /></Link>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{title}</h1>
-        <p className="text-ink/55 text-sm mt-1 mb-6">{subtitle}</p>
+        <p className="text-ink/55 text-sm mt-1 mb-5">{subtitle}</p>
         {children}
       </div>
     </Panel>

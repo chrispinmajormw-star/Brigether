@@ -64,15 +64,16 @@ function TopBar() {
   );
 }
 
-export function Centered({ children, width = 'max-w-md' }: { children: React.ReactNode; width?: string }) {
+/* bare: no top bar and tighter spacing, so the page fits on one screen (sign in, sign up). */
+export function Centered({ children, width = 'max-w-md', bare = false }: { children: React.ReactNode; width?: string; bare?: boolean }) {
   return (
     <div className="relative min-h-[100dvh] flex flex-col">
       <Backdrop />
-      <TopBar />
-      <div className="relative flex-1 grid place-items-center px-4 py-8">
+      {!bare && <TopBar />}
+      <div className={`relative flex-1 grid place-items-center px-4 ${bare ? 'py-4 sm:py-6' : 'py-8'}`}>
         <main id="main" className={`relative z-10 w-full ${width}`}>
           {children}
-          <p className="text-center mt-8"><LanguageSwitch /></p>
+          <p className={`text-center ${bare ? 'mt-4' : 'mt-8'}`}><LanguageSwitch /></p>
         </main>
       </div>
     </div>

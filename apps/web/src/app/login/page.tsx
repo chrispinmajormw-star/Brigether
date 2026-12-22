@@ -26,7 +26,7 @@ export default function LoginPage() {
   }
 
   return (
-    <Centered width="max-w-4xl">
+    <Centered width="max-w-4xl" bare>
       <AuthPanel title={t('Welcome back')} subtitle={t('Sign in to start or join a meeting.')}>
       <form onSubmit={onSubmit} className="space-y-5">
         {error && <p role="alert" className="text-danger text-sm bg-danger/10 rounded-2xl px-4 py-2.5">{error}</p>}
