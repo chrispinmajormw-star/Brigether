@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { Centered } from '@/components/Centered';
+import { AuthPanel } from '@/components/Panel';
 import { useT } from '@/lib/i18n';
 
 export default function SignupPage() {
@@ -26,12 +27,9 @@ export default function SignupPage() {
   }
 
   return (
-    <Centered>
-      <form onSubmit={onSubmit} className="card space-y-5">
-        <div className="text-center">
-          <h1 className="text-2xl font-extrabold">{t('Create your account')}</h1>
-          <p className="text-ink/60 text-sm mt-1">{t('Free to start. It takes under a minute.')}</p>
-        </div>
+    <Centered width="max-w-4xl">
+      <AuthPanel title={t('Create your account')} subtitle={t('Free to start. It takes under a minute.')}>
+      <form onSubmit={onSubmit} className="space-y-5">
         {error && <p role="alert" className="text-danger text-sm bg-danger/10 rounded-2xl px-4 py-2.5">{error}</p>}
         <label className="block">
           <span className="text-sm font-semibold">{t('Your name')}</span>
@@ -46,16 +44,17 @@ export default function SignupPage() {
           <input type="password" className="input mt-1.5" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
           <span className="text-xs text-ink/50 mt-1 block">{t('At least 8 characters')}</span>
         </label>
-        <p className="text-xs text-ink/55 text-center">
+        <p className="text-xs text-ink/55">
           {t('By creating an account you confirm you are 13 or older and agree to the')}{' '}
           <Link href="/terms" className="underline">{t('Terms')}</Link> {t('and')}{' '}
           <Link href="/privacy" className="underline">{t('Privacy Policy')}</Link>.
         </p>
         <button className="btn-accent w-full" disabled={busy}>{busy ? t('Creating...') : t('Create account')}</button>
       </form>
-      <p className="text-sm text-ink/60 text-center mt-6">
+      <p className="text-sm text-ink/60 mt-6 pt-6 border-t border-ink/5">
         {t('Already have an account?')} <Link href="/login" className="font-semibold text-ink underline">{t('Sign in')}</Link>
       </p>
+      </AuthPanel>
     </Centered>
   );
 }

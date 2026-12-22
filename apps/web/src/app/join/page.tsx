@@ -8,6 +8,8 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/useAuth';
 import { hasStoredSession } from '@/lib/session';
 import { useT } from '@/lib/i18n';
+import { AuthPanel, GroupLabel, Panel, PanelHeader, Tile } from '@/components/Panel';
+import Link from 'next/link';
 
 function SignedInJoin() {
   const t = useT();
@@ -27,9 +29,20 @@ function SignedInJoin() {
   if (loading) return <AppShell><p className="text-ink/50">{t('Loading...')}</p></AppShell>;
   return (
     <AppShell name={user?.displayName}>
-      <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{t('Join a meeting')}</h1>
-      <p className="text-ink/60 mt-2 mb-8">{t('Type the code you were given, or start your own.')}</p>
-      <Door initial="join" busy={busy} onStart={startMeeting} />
+      <Panel>
+        <PanelHeader icon="join" title={t('Join a meeting')} subtitle={t('Type the code you were given, or start your own.')} />
+        <div className="grid gap-6 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="[&>div]:max-w-none [&>div]:shadow-none [&>div]:rounded-3xl">
+            <Door initial="join" busy={busy} onStart={startMeeting} />
+          </div>
+          <div className="space-y-2.5">
+            <GroupLabel>{t('Good to know')}</GroupLabel>
+            <Tile icon="link" title={t('Got a link?')} text={t('Just open it. It brings you straight to the meeting.')} />
+            <Tile icon="door" title={t('The host lets you in')} text={t('You wait in the lobby until the host admits you.')} />
+            <Tile icon="signal" title={t('Weak connection?')} text={t('Turn on low-data mode in the lobby to join with audio only.')} />
+          </div>
+        </div>
+      </Panel>
     </AppShell>
   );
 }
@@ -42,9 +55,15 @@ export default function JoinPage() {
   if (signedIn === null) return null;
   if (signedIn) return <SignedInJoin />;
   return (
-    <Centered>
-      <h1 className="text-2xl font-extrabold text-center mb-6">{t('Join a meeting')}</h1>
-      <Door guest initial="join" />
+    <Centered width="max-w-4xl">
+      <AuthPanel title={t('Join a meeting')} subtitle={t('Type the code you were given. No account needed.')}>
+        <div className="[&>div]:max-w-none [&>div]:shadow-none [&>div]:rounded-3xl">
+          <Door guest initial="join" />
+        </div>
+        <p className="text-sm text-ink/60 mt-6 pt-6 border-t border-ink/5">
+          {t('Want to host your own meetings?')} <Link href="/signup" className="font-semibold text-ink underline">{t('Create a free account')}</Link>
+        </p>
+      </AuthPanel>
     </Centered>
   );
 }

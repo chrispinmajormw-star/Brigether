@@ -10,6 +10,7 @@ import { Icon } from '@/components/Icons';
 import { AgendaList } from '@/components/AgendaPanel';
 import { downloadText } from '@/components/NotesPanel';
 import { useT } from '@/lib/i18n';
+import { Panel, PanelHeader, Stat } from '@/components/Panel';
 import type { T } from '@/lib/i18n';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
@@ -41,9 +42,11 @@ function csvCell(v: string | number) {
 
 function Section({ icon, title, children, aside }: { icon: string; title: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <section className="card text-left space-y-3">
+    <section className="rounded-3xl border border-ink/10 p-5 space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-bold text-lg inline-flex items-center gap-2"><Icon name={icon} className="w-4 h-4" /> {title}</h2>
+        <h2 className="font-bold inline-flex items-center gap-2.5">
+          <span className="w-8 h-8 rounded-xl bg-sand grid place-items-center"><Icon name={icon} className="w-4 h-4" /></span> {title}
+        </h2>
         {aside}
       </div>
       {children}
@@ -73,11 +76,10 @@ function SummaryInner() {
   if (error) {
     return (
       <AppShell name={user?.displayName}>
-        <div className="card max-w-md mx-auto">
-          <p className="font-semibold">{error}</p>
-          <p className="text-sm text-ink/60 mt-1">{t('Only the host of a meeting can see its summary.')}</p>
-          <Link href="/dashboard" className="btn-primary mt-4">{t('Back to dashboard')}</Link>
-        </div>
+        <Panel className="max-w-lg mx-auto">
+          <PanelHeader icon="summary" title={error} subtitle={t('Only the host of a meeting can see its summary.')} />
+          <div className="p-6"><Link href="/dashboard" className="btn-primary">{t('Back to dashboard')}</Link></div>
+        </Panel>
       </AppShell>
     );
   }
@@ -122,14 +124,25 @@ function SummaryInner() {
 
   return (
     <AppShell name={user?.displayName}>
-      <div className="text-left max-w-xl mx-auto lg:max-w-none">
-        <p className="text-sm font-bold uppercase tracking-widest text-ink/40">{t('Meeting summary')}</p>
-        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">{s.title}</h1>
-        <p className="text-ink/60 mt-2">
-          {day} · {s.attendance.length ? `${time(start)} - ${time(end)} · ${fmtMins(duration, t)}` : t('Nobody joined yet')} · {t('{n} people', { n: list.length })}
-        </p>
+      <Panel>
+      <PanelHeader icon="summary" eyebrow={t('Meeting summary')} title={s.title}
+        subtitle={<>{day} · <span className="font-mono tracking-widest">{s.code}</span></>}
+        actions={<>
+          <Link href={`/meeting/lobby?code=${s.code}`} className="btn-secondary !py-2.5 text-sm">{t('Open meeting')}</Link>
+          <button onClick={downloadAll} className="btn-accent !py-2.5 text-sm"><Icon name="download" className="w-4 h-4" /> {t('Download summary')}</button>
+        </>} />
+      <div className="p-5 sm:p-8 space-y-6">
+        <div className="grid gap-2.5 grid-cols-2 lg:grid-cols-4">
+          <Stat icon="clock" label={t('Length')} value={s.attendance.length ? fmtMins(duration, t) : '-'} />
+          <Stat icon="users" label={t('People')} value={list.length} />
+          <Stat icon="poll" label={t('Polls')} value={s.polls.length} />
+          <Stat icon="qa" label={t('Questions')} value={s.questions.length} />
+        </div>
+        {s.attendance.length > 0 && (
+          <p className="text-sm text-ink/55 -mt-2">{time(start)} - {time(end)}</p>
+        )}
         {s.days.length > 1 && (
-          <label className="mt-4 flex items-center gap-2 text-sm">
+          <label className="flex items-center gap-2 text-sm">
             <span className="font-semibold">{s.personal ? t('Day') : t('Meeting on')}</span>
             <select className="input !w-auto !py-2" value={s.day ?? ''} onChange={(e) => setPickedDay(e.target.value)}>
               {s.days.map((d) => (
@@ -138,13 +151,7 @@ function SummaryInner() {
             </select>
           </label>
         )}
-        <div className="flex flex-wrap gap-2 mt-4">
-          <button onClick={downloadAll} className="btn-accent !py-2.5 text-sm"><Icon name="download" className="w-4 h-4" /> {t('Download summary')}</button>
-          <Link href={`/meeting/lobby?code=${s.code}`} className="btn-secondary !py-2.5 text-sm">{t('Open meeting')}</Link>
-        </div>
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-2 items-start mt-8 max-w-xl mx-auto lg:max-w-none">
+      <div className="grid gap-5 lg:grid-cols-2 items-start">
         <Section icon="users" title={`${t('Attendance')} (${list.length})`}
           aside={list.length > 0 && (
             <button onClick={downloadCsv} className="h-9 px-3 rounded-full bg-sand hover:bg-ink/10 text-xs font-semibold inline-flex items-center gap-1.5">
@@ -242,6 +249,8 @@ function SummaryInner() {
           </Section>
         </div>
       </div>
+      </div>
+      </Panel>
     </AppShell>
   );
 }

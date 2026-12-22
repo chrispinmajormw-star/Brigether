@@ -1135,4 +1135,60 @@ export const ny: Record<string, string> = {
     "Palibe msonkhano wofanana ndi \"{q}\".",
   "Show all ({n})":
     "Onetsani yonse ({n})",
+  "Create a free account":
+    "Pangani akaunti yaulere",
+  "Get a code and go in straight away":
+    "Landirani khodi ndipo lowani nthawi yomweyo",
+  "Good to know":
+    "Zofunika kudziwa",
+  "Got a link?":
+    "Muli ndi ulalo?",
+  "Invited":
+    "Oitanidwa",
+  "Join with a code":
+    "Lowani ndi khodi",
+  "Just open it. It brings you straight to the meeting.":
+    "Ingoutsegulani. Umakufikitsani molunjika kumsonkhano.",
+  "Meetings that work on any connection.":
+    "Misonkhano yomwe imagwira ntchito pa intaneti iliyonse.",
+  "Next":
+    "Chotsatira",
+  "Nobody yet":
+    "Palibe pakadali pano",
+  "None":
+    "Palibe",
+  "Only joining a meeting?":
+    "Mukungolowa msonkhano?",
+  "Pick a date and time":
+    "Sankhani tsiku ndi nthawi",
+  "Pick a note on the left.":
+    "Sankhani zolemba kumanzere.",
+  "Pick a time; invitees get a reminder":
+    "Sankhani nthawi; oitanidwa adzalandira chikumbutso",
+  "Questions":
+    "Mafunso",
+  "Right now":
+    "Pompano",
+  "The host lets you in":
+    "Mtsogoleri ndi amene amakulowetsani",
+  "The host will let you in.":
+    "Mtsogoleri adzakulowetsani.",
+  "Turn on low-data mode in the lobby to join with audio only.":
+    "Yatsani njira yochepetsa deta mu chipinda chodikirira kuti mulowe ndi mawu okha.",
+  "Type the code you were given. No account needed.":
+    "Lembani khodi imene munapatsidwa. Simufunika akaunti.",
+  "Want to host your own meetings?":
+    "Mukufuna kuchititsa misonkhano yanu?",
+  "Weak connection?":
+    "Intaneti ndi yofooka?",
+  "You are the host":
+    "Ndinu mtsogoleri",
+  "You can share the link and code on the next screen.":
+    "Mudzatha kugawana ulalo ndi khodi patsamba lotsatira.",
+  "You wait in the lobby until the host admits you.":
+    "Mumadikira mu chipinda chodikirira mpaka mtsogoleri akulowetseni.",
+  "Your mic and camera stay off until you turn them on.":
+    "Maikolofoni ndi kamera zimakhala zozimitsidwa mpaka mutazitsegula.",
+  "{n} points":
+    "Mfundo {n}",
 };
