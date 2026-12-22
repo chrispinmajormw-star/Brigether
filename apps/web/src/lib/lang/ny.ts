@@ -1057,4 +1057,46 @@ export const ny: Record<string, string> = {
     "Zolemba zonse",
   "You did not write notes in this meeting.":
     "Simunalembe kalikonse mumsonkhanowu.",
+  "Your account":
+    "Akaunti yanu",
+  "Preferences":
+    "Zokonda",
+  "Security":
+    "Chitetezo",
+  "Settings sections":
+    "Zigawo za zokonda",
+  "Your link":
+    "Ulalo wanu",
+  "Changes are saved straight away on this device.":
+    "Zosintha zimasungidwa nthawi yomweyo pa chipangizochi.",
+  "Data use":
+    "Kagwiritsidwe ka deta",
+  "Sounds":
+    "Mawu",
+  "Camera and microphone":
+    "Kamera ndi maikolofoni",
+  "Encrypted calls":
+    "Mafoni otetezedwa",
+  "Calls and chat are encrypted between your device and the meeting server. They are not end-to-end encrypted.":
+    "Mafoni ndi macheza amatetezedwa pakati pa chipangizo chanu ndi seva ya msonkhano. Sizitetezedwa kuchokera kwa wotumiza mpaka kwa wolandira.",
+  "Recording":
+    "Kujambula",
+  "Brigether does not record meetings. A host can record on their own computer, and everyone sees REC.":
+    "Brigether sijambula misonkhano. Mtsogoleri angathe kujambula pa kompyuta yake, ndipo aliyense amaona REC.",
+  "Who gets in":
+    "Amene amalowa",
+  "The host decides who is let in, and can mute or remove people.":
+    "Mtsogoleri ndi amene amasankha amene alowe, ndipo angathe kutseka mawu kapena kuchotsa anthu.",
+  "This device":
+    "Chipangizochi",
+  "Sign out of Brigether on this device.":
+    "Tulukani mu Brigether pa chipangizochi.",
+  "Danger zone":
+    "Malo osamala",
+  "Delete every meeting you created. Their links stop working.":
+    "Chotsani misonkhano yonse imene munapanga. Maulalo ake asiya kugwira ntchito.",
+  "Delete":
+    "Chotsani",
+  "Remove your profile and everything in it for good.":
+    "Chotsani mbiri yanu ndi zonse zili mmenemo kwamuyaya.",
 };

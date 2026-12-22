@@ -11,27 +11,64 @@ import { getSettings, saveSettings } from '@/lib/settings';
 import { useT } from '@/lib/i18n';
 import { LanguageSwitch } from '@/components/LanguageSwitch';
 
+type SectionId = 'profile' | 'room' | 'language' | 'meetings' | 'privacy' | 'account';
+
+/* The left-hand menu, in groups. */
+const NAV: { group: string; items: { id: SectionId; icon: string; label: string }[] }[] = [
+  { group: 'Your account', items: [
+    { id: 'profile', icon: 'user', label: 'Profile' },
+    { id: 'room', icon: 'door', label: 'Personal room' },
+  ] },
+  { group: 'Preferences', items: [
+    { id: 'meetings', icon: 'video', label: 'Meetings' },
+    { id: 'language', icon: 'chat', label: 'Language' },
+  ] },
+  { group: 'Security', items: [
+    { id: 'privacy', icon: 'lock', label: 'Privacy' },
+    { id: 'account', icon: 'trash', label: 'Account and data' },
+  ] },
+];
+const IDS = NAV.flatMap((g) => g.items.map((i) => i.id));
+
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
-      className={`relative w-12 h-7 rounded-full transition shrink-0 ${on ? 'bg-brand' : 'bg-ink/20'}`}>
-      <span className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : ''}`} />
+      className={`relative w-11 h-6 rounded-full transition shrink-0 ${on ? 'bg-brand' : 'bg-ink/20'}`}>
+      <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : ''}`} />
     </button>
   );
 }
 
+/* Small capital label above a group of setting rows. */
+function GroupLabel({ children }: { children: React.ReactNode }) {
+  return <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink/45 mb-2 mt-7 first:mt-0">{children}</p>;
+}
+
+/* One setting: a bordered tile with an icon, a title, a short explanation and (optionally) a switch.
+   Tiles that are switched on get a soft tint so you can see at a glance what is on. */
 function Row({
-  icon, title, text, control, children,
-}: { icon: string; title: string; text: string; control?: React.ReactNode; children?: React.ReactNode }) {
+  icon, title, text, on, control, children,
+}: { icon: string; title: string; text: string; on?: boolean; control?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-3">
-      <span className="w-10 h-10 rounded-2xl bg-sand grid place-items-center shrink-0"><Icon name={icon} /></span>
+    <div className={`flex items-center gap-3.5 rounded-2xl border px-4 py-3.5 transition ${on ? 'bg-brand/10 border-brand/25' : 'bg-white border-ink/10'}`}>
+      <span className={`w-9 h-9 rounded-xl grid place-items-center shrink-0 ${on ? 'bg-white text-brand-dark' : 'bg-sand text-ink/70'}`}>
+        <Icon name={icon} className="w-4 h-4" />
+      </span>
       <div className="flex-1 min-w-0">
-        <p className="font-semibold">{title}</p>
-        <p className="text-sm text-ink/60">{text}</p>
+        <p className="font-semibold text-[15px] leading-tight">{title}</p>
+        <p className="text-[13px] text-ink/55 mt-0.5 leading-snug">{text}</p>
         {children}
       </div>
       {control}
+    </div>
+  );
+}
+
+function SectionHead({ title, text }: { title: string; text?: string }) {
+  return (
+    <div className="mb-6">
+      <h2 className="text-2xl font-extrabold tracking-tight">{title}</h2>
+      {text && <p className="text-sm text-ink/55 mt-1 max-w-lg">{text}</p>}
     </div>
   );
 }
@@ -55,6 +92,17 @@ export default function SettingsPage() {
   const [roomErr, setRoomErr] = useState<string | null>(null);
   const [roomBusy, setRoomBusy] = useState(false);
   const [roomCopied, setRoomCopied] = useState(false);
+  const [tab, setTab] = useState<SectionId>('profile');
+
+  // Remember the open section in the address (#meetings), so a refresh or a shared link opens the same place.
+  useEffect(() => {
+    const h = window.location.hash.slice(1) as SectionId;
+    if (IDS.includes(h)) setTab(h);
+  }, []);
+  function openTab(id: SectionId) {
+    setTab(id);
+    history.replaceState(null, '', `#${id}`);
+  }
 
   useEffect(() => { setPrefs(getSettings()); }, []);
   useEffect(() => { if (user) setName(user.displayName); }, [user]);
@@ -147,141 +195,212 @@ export default function SettingsPage() {
 
   if (loading) return <AppShell><p className="text-ink/50">{t('Loading...')}</p></AppShell>;
 
+  const initial = (user?.displayName ?? '?').trim().charAt(0).toUpperCase();
+  const current = NAV.flatMap((g) => g.items).find((i) => i.id === tab)!;
+
   return (
     <AppShell name={user?.displayName}>
-      <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{t('Settings')}</h1>
-      <p className="text-ink/60 mt-2 mb-8">{t('Your profile and how your meetings start.')}</p>
-
-      <div className="grid gap-5 lg:grid-cols-2 items-start text-left max-w-xl mx-auto lg:max-w-none">
-        <section className="card space-y-3" aria-labelledby="s-lang">
-          <h2 id="s-lang" className="font-bold text-lg">{t('Language')} <span className="font-normal text-ink/50">/ Chilankhulo</span></h2>
-          <LanguageSwitch big />
-          <p className="text-xs text-ink/50">{t('Changes the words in Brigether on this device.')}</p>
-        </section>
-
-        <section className="card space-y-4" aria-labelledby="s-profile">
-          <h2 id="s-profile" className="font-bold text-lg">{t('Profile')}</h2>
-          <form onSubmit={saveName} className="space-y-4">
-            <label className="block">
-              <span className="text-sm font-semibold">{t('Your name')}</span>
-              <input className="input mt-1.5" value={name} maxLength={60}
-                onChange={(e) => setName(e.target.value)} autoComplete="name" />
-              <span className="text-xs text-ink/50 mt-1 block">{t('This is the name other people see in meetings.')}</span>
-            </label>
-            <label className="block">
-              <span className="text-sm font-semibold">{t('Email')}</span>
-              <input className="input mt-1.5 opacity-60" value={user?.email ?? ''} disabled />
-            </label>
-            {error && <p role="alert" className="text-danger text-sm bg-danger/10 rounded-2xl px-4 py-2.5">{error}</p>}
-            <button className="btn-accent w-full sm:w-auto" disabled={savingName}>{savingName ? t('Saving...') : t('Save name')}</button>
-          </form>
-        </section>
-
-        <section className="card space-y-4" aria-labelledby="s-room">
-          <h2 id="s-room" className="font-bold text-lg inline-flex items-center gap-2"><Icon name="door" className="w-4 h-4" /> {t('Personal room')}</h2>
-          <p className="text-sm text-ink/60">
-            {t('One permanent link that always opens your meeting. Put it on your email signature or WhatsApp status.')}
-          </p>
-          {room && (
-            <div className="bg-sand rounded-2xl p-3 flex items-center gap-2">
-              <span className="text-sm font-mono truncate flex-1">{roomLink(room)}</span>
-              <button type="button" onClick={copyRoom} className="h-9 px-3 rounded-full bg-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
-                <Icon name={roomCopied ? 'check' : 'copy'} className="w-3.5 h-3.5" /> {roomCopied ? t('Copied') : t('Copy')}
-              </button>
-            </div>
-          )}
-          <form onSubmit={saveRoom} className="space-y-2">
-            <label className="block">
-              <span className="text-sm font-semibold">{room ? t('Change your room code') : t('Choose your room code')}</span>
-              <input className="input mt-1.5 font-mono uppercase tracking-widest" value={roomDraft} maxLength={12}
-                onChange={(e) => setRoomDraft(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
-              <span className="text-xs text-ink/50 mt-1 block">{t('4 to 12 letters or numbers. Changing it stops the old link working.')}</span>
-            </label>
-            {roomErr && <p role="alert" className="text-danger text-sm">{roomErr}</p>}
-            <button className="btn-accent w-full sm:w-auto" disabled={roomBusy || roomDraft === room}>
-              {roomBusy ? t('Saving...') : room ? t('Save new code') : t('Create my room')}
-            </button>
-          </form>
-        </section>
-
-        <section className="card space-y-5" aria-labelledby="s-meetings">
-          <h2 id="s-meetings" className="font-bold text-lg">{t('Meetings')}</h2>
-
-          <Row icon="signal" title={t('Join in low-data mode')}
-            text={t('Audio only, so a call uses far less data. You can still change it in the lobby.')}
-            control={<Toggle on={prefs.lowData} onChange={(v) => change({ lowData: v })} label={t('Join in low-data mode')} />} />
-
-          <Row icon="signal" title={t('Save data on weak connections')}
-            text={t('Switch to audio only automatically when your connection gets weak. You can turn video back on any time.')}
-            control={<Toggle on={prefs.autoAudio} onChange={(v) => change({ autoAudio: v })} label={t('Save data on weak connections')} />} />
-
-          <Row icon="volume" title={t('Notification sounds')}
-            text={t('A chime when people join, leave, send a message or knock to enter.')}
-            control={<Toggle on={prefs.sounds} onChange={(v) => change({ sounds: v })} label={t('Notification sounds')} />}>
-            {prefs.sounds && (
-              <button type="button" onClick={() => sounds.message()} className="mt-2 text-sm font-semibold underline">
-                {t('Play a test sound')}
-              </button>
-            )}
-          </Row>
-
-          <Row icon="micOff" title={t('Microphone and camera')}
-            text={t('They always start off. You turn them on when you are ready.')} />
-        </section>
-
-        <section className="card space-y-5" aria-labelledby="s-account">
-          <h2 id="s-account" className="font-bold text-lg">{t('Account and data')}</h2>
-          <p className="text-sm text-ink/60">
-            {t('Your account and meetings are stored securely on our servers, so they follow you to any device you sign in on.')}
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <button onClick={signOut} className="btn-secondary"><Icon name="logout" className="w-4 h-4" /> {t('Sign out')}</button>
-            <button onClick={clearMeetings} className="btn-secondary"><Icon name="trash" className="w-4 h-4" /> {t('Delete my meetings')}</button>
+      <div className="text-left bg-white rounded-[2rem] shadow-xl shadow-ink/5 ring-1 ring-ink/5 overflow-hidden">
+        {/* Top bar: who is signed in, and sign out */}
+        <div className="flex items-center gap-3 px-5 sm:px-8 py-4 border-b border-ink/5">
+          <span className="w-10 h-10 rounded-full bg-brand text-ink font-extrabold grid place-items-center shrink-0">{initial}</span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold leading-tight truncate">{user?.displayName}</p>
+            <p className="text-xs text-ink/50 truncate">{user?.email}</p>
           </div>
+          <button onClick={signOut} title={t('Sign out')} aria-label={t('Sign out')}
+            className="w-10 h-10 rounded-full bg-sand hover:bg-ink/10 grid place-items-center shrink-0">
+            <Icon name="logout" className="w-4 h-4" />
+          </button>
+        </div>
 
-          {!deleteOpen ? (
-            <button onClick={() => setDeleteOpen(true)} className="text-sm font-semibold text-danger underline">
-              {t('Delete my account')}
-            </button>
-          ) : (
-            <form onSubmit={deleteAccount} className="bg-danger/5 border border-danger/20 rounded-2xl p-4 space-y-3">
-              <p className="font-semibold text-danger">{t('Delete your account permanently?')}</p>
-              <p className="text-sm text-ink/70">
-                {t('This deletes your profile, every meeting you created, and any invitations sent to your email. It cannot be undone.')}
-              </p>
-              <label className="block">
-                <span className="text-sm font-semibold">{t('Enter your password to confirm')}</span>
-                <input type="password" className="input mt-1.5" value={deletePw} autoComplete="current-password"
-                  onChange={(e) => setDeletePw(e.target.value)} autoFocus />
-              </label>
-              {deleteErr && <p role="alert" className="text-danger text-sm">{deleteErr}</p>}
-              <div className="flex flex-col sm:flex-row gap-2">
-                <button className="h-11 px-5 rounded-full bg-danger text-white font-semibold disabled:opacity-50" disabled={deleting}>
-                  {deleting ? t('Deleting...') : t('Delete my account')}
+        <div className="md:grid md:grid-cols-[14rem_minmax(0,1fr)]">
+          {/* Section menu: a column on computers, a scrolling row of chips on phones */}
+          <nav aria-label={t('Settings sections')} className="md:border-r md:border-ink/5 md:py-7 md:px-5">
+            <h1 className="hidden md:block text-3xl font-extrabold tracking-tight mb-6">{t('Settings')}</h1>
+            <div className="md:hidden flex gap-2 overflow-x-auto px-5 py-3 border-b border-ink/5 [scrollbar-width:none]">
+              {NAV.flatMap((g) => g.items).map((i) => (
+                <button key={i.id} onClick={() => openTab(i.id)} aria-current={tab === i.id ? 'page' : undefined}
+                  className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-semibold inline-flex items-center gap-1.5 ${tab === i.id ? 'bg-ink text-white' : 'bg-sand text-ink/70'}`}>
+                  <Icon name={i.icon} className="w-3.5 h-3.5" /> {t(i.label)}
                 </button>
-                <button type="button" className="btn-secondary" onClick={() => { setDeleteOpen(false); setDeletePw(''); setDeleteErr(null); }}>
-                  {t('Cancel')}
-                </button>
-              </div>
-            </form>
-          )}
-        </section>
+              ))}
+            </div>
+            <div className="hidden md:block space-y-6">
+              {NAV.map((g) => (
+                <div key={g.group}>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink/40 pb-2 mb-1.5 border-b border-ink/5">{t(g.group)}</p>
+                  <ul className="space-y-0.5">
+                    {g.items.map((i) => (
+                      <li key={i.id}>
+                        <button onClick={() => openTab(i.id)} aria-current={tab === i.id ? 'page' : undefined}
+                          className={`w-full text-left h-10 px-3 rounded-xl text-sm inline-flex items-center gap-2.5 transition ${tab === i.id ? 'bg-sand font-bold text-ink' : 'font-medium text-ink/65 hover:bg-sand/60 hover:text-ink'}`}>
+                          <Icon name={i.icon} className="w-4 h-4" /> {t(i.label)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </nav>
 
-        <section className="card space-y-2" aria-labelledby="s-privacy">
-          <h2 id="s-privacy" className="font-bold text-lg inline-flex items-center gap-2"><Icon name="lock" className="w-4 h-4" /> {t('Privacy')}</h2>
-          <p className="text-sm text-ink/60">
-            {t('Calls and chat are encrypted between your device and the meeting server. They are not end-to-end encrypted. Brigether does not record them; a host can record on their own computer, and everyone sees REC. The host decides who is let in, and can mute or remove people.')}
-          </p>
-          <p className="text-sm">
-            <Link href="/privacy" className="font-semibold underline">{t('Privacy Policy')}</Link>
-            <span className="mx-2 text-ink/30">·</span>
-            <Link href="/terms" className="font-semibold underline">{t('Terms of Use')}</Link>
-          </p>
-        </section>
+          <section aria-label={t(current.label)} className="px-5 sm:px-8 md:px-10 py-7 md:py-9 min-h-[30rem]">
+            <div className="max-w-2xl">
+              {tab === 'profile' && (
+                <>
+                  <SectionHead title={t('Profile')} text={t('This is the name other people see in meetings.')} />
+                  <form onSubmit={saveName} className="space-y-4">
+                    <label className="block">
+                      <span className="text-sm font-semibold">{t('Your name')}</span>
+                      <input className="input mt-1.5" value={name} maxLength={60}
+                        onChange={(e) => setName(e.target.value)} autoComplete="name" />
+                    </label>
+                    <label className="block">
+                      <span className="text-sm font-semibold">{t('Email')}</span>
+                      <input className="input mt-1.5 opacity-60" value={user?.email ?? ''} disabled />
+                    </label>
+                    {error && <p role="alert" className="text-danger text-sm bg-danger/10 rounded-2xl px-4 py-2.5">{error}</p>}
+                    <button className="btn-accent w-full sm:w-auto mt-2" disabled={savingName || name.trim() === user?.displayName}>
+                      {savingName ? t('Saving...') : t('Save name')}
+                    </button>
+                  </form>
+                </>
+              )}
+
+              {tab === 'room' && (
+                <>
+                  <SectionHead title={t('Personal room')}
+                    text={t('One permanent link that always opens your meeting. Put it on your email signature or WhatsApp status.')} />
+                  {room && (
+                    <>
+                      <GroupLabel>{t('Your link')}</GroupLabel>
+                      <div className="rounded-2xl border border-brand/25 bg-brand/10 p-2 pl-4 flex items-center gap-2">
+                        <Icon name="link" className="w-4 h-4 text-brand-dark shrink-0" />
+                        <span className="text-sm font-mono truncate flex-1">{roomLink(room)}</span>
+                        <button type="button" onClick={copyRoom} className="h-9 px-3.5 rounded-full bg-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 shadow-sm">
+                          <Icon name={roomCopied ? 'check' : 'copy'} className="w-3.5 h-3.5" /> {roomCopied ? t('Copied') : t('Copy')}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  <GroupLabel>{room ? t('Change your room code') : t('Choose your room code')}</GroupLabel>
+                  <form onSubmit={saveRoom} className="space-y-2">
+                    <input aria-label={room ? t('Change your room code') : t('Choose your room code')}
+                      className="input font-mono uppercase tracking-widest" value={roomDraft} maxLength={12}
+                      onChange={(e) => setRoomDraft(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
+                    <p className="text-xs text-ink/50">{t('4 to 12 letters or numbers. Changing it stops the old link working.')}</p>
+                    {roomErr && <p role="alert" className="text-danger text-sm">{roomErr}</p>}
+                    <button className="btn-accent w-full sm:w-auto !mt-5" disabled={roomBusy || roomDraft === room}>
+                      {roomBusy ? t('Saving...') : room ? t('Save new code') : t('Create my room')}
+                    </button>
+                  </form>
+                </>
+              )}
+
+              {tab === 'meetings' && (
+                <>
+                  <SectionHead title={t('Meetings')} text={t('Changes are saved straight away on this device.')} />
+                  <GroupLabel>{t('Data use')}</GroupLabel>
+                  <div className="space-y-2.5">
+                    <Row icon="signal" on={prefs.lowData} title={t('Join in low-data mode')}
+                      text={t('Audio only, so a call uses far less data. You can still change it in the lobby.')}
+                      control={<Toggle on={prefs.lowData} onChange={(v) => change({ lowData: v })} label={t('Join in low-data mode')} />} />
+                    <Row icon="signal" on={prefs.autoAudio} title={t('Save data on weak connections')}
+                      text={t('Switch to audio only automatically when your connection gets weak. You can turn video back on any time.')}
+                      control={<Toggle on={prefs.autoAudio} onChange={(v) => change({ autoAudio: v })} label={t('Save data on weak connections')} />} />
+                  </div>
+
+                  <GroupLabel>{t('Sounds')}</GroupLabel>
+                  <Row icon="volume" on={prefs.sounds} title={t('Notification sounds')}
+                    text={t('A chime when people join, leave, send a message or knock to enter.')}
+                    control={<Toggle on={prefs.sounds} onChange={(v) => change({ sounds: v })} label={t('Notification sounds')} />}>
+                    {prefs.sounds && (
+                      <button type="button" onClick={() => sounds.message()} className="mt-1.5 text-xs font-semibold underline">
+                        {t('Play a test sound')}
+                      </button>
+                    )}
+                  </Row>
+
+                  <GroupLabel>{t('Camera and microphone')}</GroupLabel>
+                  <Row icon="micOff" title={t('Microphone and camera')}
+                    text={t('They always start off. You turn them on when you are ready.')} />
+                </>
+              )}
+
+              {tab === 'language' && (
+                <>
+                  <SectionHead title={`${t('Language')} / Chilankhulo`} text={t('Changes the words in Brigether on this device.')} />
+                  <LanguageSwitch big />
+                </>
+              )}
+
+              {tab === 'privacy' && (
+                <>
+                  <SectionHead title={t('Privacy')} />
+                  <div className="space-y-2.5">
+                    <Row icon="lock" title={t('Encrypted calls')}
+                      text={t('Calls and chat are encrypted between your device and the meeting server. They are not end-to-end encrypted.')} />
+                    <Row icon="record" title={t('Recording')}
+                      text={t('Brigether does not record meetings. A host can record on their own computer, and everyone sees REC.')} />
+                    <Row icon="door" title={t('Who gets in')}
+                      text={t('The host decides who is let in, and can mute or remove people.')} />
+                  </div>
+                  <p className="text-sm mt-6">
+                    <Link href="/privacy" className="font-semibold underline">{t('Privacy Policy')}</Link>
+                    <span className="mx-2 text-ink/30">·</span>
+                    <Link href="/terms" className="font-semibold underline">{t('Terms of Use')}</Link>
+                  </p>
+                </>
+              )}
+
+              {tab === 'account' && (
+                <>
+                  <SectionHead title={t('Account and data')}
+                    text={t('Your account and meetings are stored securely on our servers, so they follow you to any device you sign in on.')} />
+                  <GroupLabel>{t('This device')}</GroupLabel>
+                  <Row icon="logout" title={t('Sign out')} text={t('Sign out of Brigether on this device.')}
+                    control={<button onClick={signOut} className="h-9 px-4 rounded-full bg-sand hover:bg-ink/10 text-sm font-semibold shrink-0">{t('Sign out')}</button>} />
+
+                  <GroupLabel>{t('Danger zone')}</GroupLabel>
+                  <div className="space-y-2.5">
+                    <Row icon="trash" title={t('Delete my meetings')} text={t('Delete every meeting you created. Their links stop working.')}
+                      control={<button onClick={clearMeetings} className="h-9 px-4 rounded-full border border-danger/30 text-danger hover:bg-danger/5 text-sm font-semibold shrink-0">{t('Delete')}</button>} />
+                    {!deleteOpen ? (
+                      <Row icon="ban" title={t('Delete my account')} text={t('Remove your profile and everything in it for good.')}
+                        control={<button onClick={() => setDeleteOpen(true)} className="h-9 px-4 rounded-full bg-danger text-white hover:brightness-110 text-sm font-semibold shrink-0">{t('Delete')}</button>} />
+                    ) : (
+                      <form onSubmit={deleteAccount} className="bg-danger/5 border border-danger/25 rounded-2xl p-4 space-y-3">
+                        <p className="font-semibold text-danger">{t('Delete your account permanently?')}</p>
+                        <p className="text-sm text-ink/70">
+                          {t('This deletes your profile, every meeting you created, and any invitations sent to your email. It cannot be undone.')}
+                        </p>
+                        <label className="block">
+                          <span className="text-sm font-semibold">{t('Enter your password to confirm')}</span>
+                          <input type="password" className="input mt-1.5" value={deletePw} autoComplete="current-password"
+                            onChange={(e) => setDeletePw(e.target.value)} autoFocus />
+                        </label>
+                        {deleteErr && <p role="alert" className="text-danger text-sm">{deleteErr}</p>}
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <button className="h-11 px-5 rounded-full bg-danger text-white font-semibold disabled:opacity-50" disabled={deleting}>
+                            {deleting ? t('Deleting...') : t('Delete my account')}
+                          </button>
+                          <button type="button" className="btn-secondary" onClick={() => { setDeleteOpen(false); setDeletePw(''); setDeleteErr(null); }}>
+                            {t('Cancel')}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
 
       {note && (
-        <div role="status" className="fixed bottom-6 inset-x-0 flex justify-center z-40 px-4 pointer-events-none">
+        <div role="status" className="fixed bottom-24 sm:bottom-6 inset-x-0 flex justify-center z-40 px-4 pointer-events-none">
           <div className="bg-ink text-white font-semibold px-5 py-2.5 rounded-full shadow-2xl inline-flex items-center gap-2">
             <Icon name="check" className="w-4 h-4 text-brand" /> {note}
           </div>
