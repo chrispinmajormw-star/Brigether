@@ -1099,4 +1099,40 @@ export const ny: Record<string, string> = {
     "Chotsani",
   "Remove your profile and everything in it for good.":
     "Chotsani mbiri yanu ndi zonse zili mmenemo kwamuyaya.",
+  "Today":
+    "Lero",
+  "Yesterday":
+    "Dzulo",
+  "This week":
+    "Sabata ino",
+  "Live":
+    "Ili mkati",
+  "Schedule":
+    "Konzani",
+  "Quick start":
+    "Yambani mwachangu",
+  "Open room":
+    "Tsegulani chipinda",
+  "Schedule a meeting":
+    "Konzani msonkhano",
+  "Pick a time and invite people by email.":
+    "Sankhani nthawi ndipo itanani anthu kudzera pa imelo.",
+  "Your meetings":
+    "Misonkhano yanu",
+  "Recent":
+    "Yaposachedwa",
+  "Search meetings":
+    "Sakani misonkhano",
+  "Search by name or code":
+    "Sakani ndi dzina kapena khodi",
+  "No meetings planned":
+    "Palibe msonkhano wokonzedwa",
+  "Schedule one and the people you invite get an email with a reminder.":
+    "Konzani umodzi ndipo anthu amene mwaitana adzalandira imelo ndi chikumbutso.",
+  "No meetings yet":
+    "Palibe misonkhano pakadali pano",
+  "No meetings match \"{q}\".":
+    "Palibe msonkhano wofanana ndi \"{q}\".",
+  "Show all ({n})":
+    "Onetsani yonse ({n})",
 };
