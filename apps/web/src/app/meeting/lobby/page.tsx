@@ -6,8 +6,10 @@ import { hostKeyFor, liveEnabled } from '@/lib/liveConfig';
 import { getSettings } from '@/lib/settings';
 import { Icon } from '@/components/Icons';
 import { Centered } from '@/components/Centered';
+import { useT } from '@/lib/i18n';
 
 function LobbyInner() {
+  const t = useT();
   const search = useSearchParams();
   const code = (search.get('code') ?? '').toUpperCase();
   const router = useRouter();
@@ -31,7 +33,7 @@ function LobbyInner() {
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!code) { setError('No meeting code in the link.'); setAuthChecked(true); return; }
+    if (!code) { setError(t('No meeting code in the link.')); setAuthChecked(true); return; }
     let cancelled = false;
     (async () => {
       let m: any = null;
@@ -92,7 +94,7 @@ function LobbyInner() {
         tick();
       }
     } catch {
-      setError('Could not access your microphone or camera. Allow access in the browser address bar and try again.');
+      setError(t('Could not access your microphone or camera. Allow access in the browser address bar and try again.'));
     }
   }
 
@@ -120,7 +122,7 @@ function LobbyInner() {
   async function joinNow() {
     const name = displayName.trim();
     if (blocked) return;
-    if (!name) { setError('Please enter your name to join.'); return; }
+    if (!name) { setError(t('Please enter your name to join.')); return; }
     setJoining(true);
     try {
       if (isHost && ended) await api.reopenMeeting(code);
@@ -148,11 +150,11 @@ function LobbyInner() {
   return (
     <Centered width="max-w-2xl">
       <div className="text-center mb-6">
-        <h1 className="text-3xl font-extrabold tracking-tight">{meeting ? meeting.title : 'Ready to join?'}</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">{meeting ? meeting.title : t('Ready to join?')}</h1>
         <p className="text-sm text-ink/50 mt-1 font-mono tracking-widest">{code}</p>
         {startsLater && !blocked && (
           <p className="text-sm text-ink/60 mt-2">
-            Scheduled for{' '}
+            {t('Scheduled for')}{' '}
             <span className="font-semibold">
               {new Date(meeting.scheduledStart).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
             </span>
@@ -167,24 +169,24 @@ function LobbyInner() {
             <div className="w-20 h-20 rounded-full bg-brand text-ink grid place-items-center mx-auto text-3xl font-extrabold">
               {displayName ? displayName.charAt(0).toUpperCase() : '?'}
             </div>
-            <p className="mt-3 text-sm">{micOn ? 'Camera is off' : 'Turn on your mic and camera to preview'}</p>
+            <p className="mt-3 text-sm">{micOn ? t('Camera is off') : t('Turn on your mic and camera to preview')}</p>
           </div>
         )}
       </div>
 
       <div className="flex justify-center gap-3 mt-5">
-        <button type="button" onClick={() => startMedia(camOn)} aria-label="Turn on microphone" aria-pressed={micOn}
+        <button type="button" onClick={() => startMedia(camOn)} aria-label={t('Turn on microphone')} aria-pressed={micOn}
           className={`w-14 h-14 rounded-full grid place-items-center border border-ink/10 transition ${micOn ? 'bg-white' : 'bg-danger text-white'}`}>
           <Icon name={micOn ? 'mic' : 'micOff'} />
         </button>
-        <button type="button" onClick={() => startMedia(!camOn)} aria-label="Toggle camera" aria-pressed={camOn}
+        <button type="button" onClick={() => startMedia(!camOn)} aria-label={t('Turn camera on or off')} aria-pressed={camOn}
           className={`w-14 h-14 rounded-full grid place-items-center border border-ink/10 transition ${camOn ? 'bg-white' : 'bg-danger text-white'}`}>
           <Icon name={camOn ? 'video' : 'videoOff'} />
         </button>
       </div>
 
       {micOn && (
-        <div className="mt-4 max-w-xs mx-auto h-1.5 bg-ink/10 rounded-full overflow-hidden" aria-label="Microphone level">
+        <div className="mt-4 max-w-xs mx-auto h-1.5 bg-ink/10 rounded-full overflow-hidden" aria-label={t('Microphone level')}>
           <div className="h-1.5 bg-brand rounded-full transition-all" style={{ width: `${micLevel}%` }} />
         </div>
       )}
@@ -194,39 +196,39 @@ function LobbyInner() {
 
         {cancelled && (
           <p role="status" className="text-sm bg-sand rounded-2xl px-4 py-3 text-center">
-            <span className="font-semibold">This meeting was cancelled</span>{isHost ? '.' : ' by the host.'}
+            <span className="font-semibold">{isHost ? t('This meeting was cancelled.') : t('This meeting was cancelled by the host.')}</span>
           </p>
         )}
         {ended && !isHost && !personal && (
           <p role="status" className="text-sm bg-sand rounded-2xl px-4 py-3 text-center">
-            <span className="font-semibold">This meeting has ended.</span> Ask the host for a new invite if you still need to meet.
+            <span className="font-semibold">{t('This meeting has ended.')}</span> {t('Ask the host for a new invite if you still need to meet.')}
           </p>
         )}
         {ended && isHost && !personal && (
           <p role="status" className="text-sm bg-sand rounded-2xl px-4 py-3 text-center">
-            You ended this meeting. You can start it again with the same code.
+            {t('You ended this meeting. You can start it again with the same code.')}
           </p>
         )}
 
         {!authChecked ? (
-          <p className="text-center text-sm text-ink/50">Checking your account...</p>
+          <p className="text-center text-sm text-ink/50">{t('Checking your account...')}</p>
         ) : signedIn ? (
           <p className="text-center text-sm">
-            Joining as <span className="font-bold">{displayName}</span>
-            {isHost && <span className="ml-2 bg-brand text-ink text-[11px] font-bold px-2 py-0.5 rounded-full align-middle">Host</span>}
+            {t('Joining as')} <span className="font-bold">{displayName}</span>
+            {isHost && <span className="ml-2 bg-brand text-ink text-[11px] font-bold px-2 py-0.5 rounded-full align-middle">{t('Host')}</span>}
           </p>
         ) : (
           <input className="input text-center" value={displayName} onChange={(e) => setDisplayName(e.target.value)}
-            maxLength={60} placeholder="Your name" aria-label="Your name" autoFocus />
+            maxLength={60} placeholder={t('Your name')} aria-label={t('Your name')} autoFocus />
         )}
 
         <label className="flex items-center justify-center gap-3 text-sm cursor-pointer">
           <input type="checkbox" className="w-4 h-4 accent-orange-600" checked={lowBandwidth} onChange={(e) => setLowBandwidth(e.target.checked)} />
-          <span><span className="font-semibold">Low-data mode</span> <span className="text-ink/50">· audio only</span></span>
+          <span><span className="font-semibold">{t('Low-data mode')}</span> <span className="text-ink/50">· {t('audio only')}</span></span>
         </label>
 
         <button className="btn-accent w-full text-base py-4" onClick={joinNow} disabled={!authChecked || joining || blocked}>
-          {joining ? 'Joining...' : blocked ? 'Unavailable' : isHost ? (ended ? 'Start again' : 'Start meeting') : 'Join now'}
+          {joining ? t('Joining...') : blocked ? t('Unavailable') : isHost ? (ended ? t('Start again') : t('Start meeting')) : t('Join now')}
         </button>
       </div>
     </Centered>

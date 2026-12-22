@@ -2,11 +2,13 @@
 import { Icon, Logo } from './Icons';
 import { Backdrop } from './Centered';
 import type { Knocker } from '@/lib/useCall';
+import { useT } from '@/lib/i18n';
 
 export function WaitingScreen({
   status, code, name, onLeave,
 }: { status: string; code: string; name: string; onLeave: () => void }) {
-  let view = { icon: 'plug', title: 'Connecting…', text: 'Just a moment.', pulse: true };
+  const t = useT();
+  let view = { icon: 'plug', title: 'Connecting...', text: 'Just a moment.', pulse: true };
   if (status === 'waiting') {
     view = { icon: 'door', title: 'Waiting for the host to let you in', text: 'The host has been told you are here. Please stay on this page.', pulse: true };
   } else if (status === 'nohost') {
@@ -30,14 +32,14 @@ export function WaitingScreen({
         <div className={`w-24 h-24 rounded-full bg-white/10 grid place-items-center mx-auto ${view.pulse ? 'motion-safe:animate-pulse' : ''}`}>
           <Icon name={view.icon} className="w-10 h-10 text-brand" />
         </div>
-        <h1 className="text-2xl font-extrabold mt-6">{view.title}</h1>
-        <p className="text-white/60 mt-3 text-sm leading-relaxed">{view.text}</p>
+        <h1 className="text-2xl font-extrabold mt-6">{t(view.title)}</h1>
+        <p className="text-white/60 mt-3 text-sm leading-relaxed">{t(view.text)}</p>
         <p className="text-white/40 text-xs mt-6">
-          Joining as <span className="text-white/70 font-semibold">{name}</span> · code{' '}
+          {t('Joining as')} <span className="text-white/70 font-semibold">{name}</span> · {t('code')}{' '}
           <span className="font-mono tracking-widest text-white/70">{code}</span>
         </p>
         <button onClick={onLeave} className="mt-8 px-6 h-12 rounded-full bg-white/10 hover:bg-white/20 font-semibold">
-          {finished ? 'Back to home' : 'Cancel'}
+          {finished ? t('Back to home') : t('Cancel')}
         </button>
       </div>
     </main>
@@ -55,29 +57,30 @@ export function AdmitPanel({
   onAdmitAll: () => void;
   onMuteAll?: () => void;
 }) {
+  const t = useT();
   return (
     <div className="relative z-20 px-3 mt-2 flex flex-col items-center gap-2">
       <div className="flex flex-wrap justify-center gap-2">
         <button onClick={onToggleAuto} aria-pressed={!autoAdmit}
           className="text-xs bg-white/10 hover:bg-white/20 rounded-full px-3 py-1.5 font-medium inline-flex items-center gap-1.5">
           <Icon name="door" className="w-3.5 h-3.5" />
-          Waiting room: <strong>{autoAdmit ? 'Off' : 'On'}</strong>
-          <span className="underline ml-0.5">{autoAdmit ? 'Turn on' : 'Turn off'}</span>
+          {t('Waiting room:')} <strong>{autoAdmit ? t('Off') : t('On')}</strong>
+          <span className="underline ml-0.5">{autoAdmit ? t('Turn on') : t('Turn off')}</span>
         </button>
         {onMuteAll && (
           <button onClick={onMuteAll}
             className="text-xs bg-white/10 hover:bg-white/20 rounded-full px-3 py-1.5 font-medium inline-flex items-center gap-1.5">
-            <Icon name="micOff" className="w-3.5 h-3.5" /> Mute everyone
+            <Icon name="micOff" className="w-3.5 h-3.5" /> {t('Mute everyone')}
           </button>
         )}
       </div>
 
       {knockers.length > 0 && (
-        <section aria-label="People waiting" className="bg-white text-ink rounded-3xl shadow-2xl w-full max-w-md p-3">
+        <section aria-label={t('People waiting')} className="bg-white text-ink rounded-3xl shadow-2xl w-full max-w-md p-3">
           <div className="flex items-center justify-between px-1 mb-2">
-            <h2 className="font-bold text-sm">{knockers.length} waiting to join</h2>
+            <h2 className="font-bold text-sm">{t('{n} waiting to join', { n: knockers.length })}</h2>
             {knockers.length > 1 && (
-              <button onClick={onAdmitAll} className="text-sm font-semibold underline">Admit all</button>
+              <button onClick={onAdmitAll} className="text-sm font-semibold underline">{t('Admit all')}</button>
             )}
           </div>
           <ul className="space-y-2 max-h-52 overflow-y-auto">
@@ -87,8 +90,8 @@ export function AdmitPanel({
                   {k.name.charAt(0).toUpperCase()}
                 </span>
                 <span className="font-semibold truncate flex-1">{k.name}</span>
-                <button onClick={() => onDeny(k.id)} className="h-9 px-3 rounded-full bg-white text-sm font-semibold hover:bg-ink/10">Deny</button>
-                <button onClick={() => onAdmit(k.id)} className="h-9 px-4 rounded-full bg-brand text-ink text-sm font-bold hover:bg-brand-dark hover:text-white">Admit</button>
+                <button onClick={() => onDeny(k.id)} className="h-9 px-3 rounded-full bg-white text-sm font-semibold hover:bg-ink/10">{t('Deny')}</button>
+                <button onClick={() => onAdmit(k.id)} className="h-9 px-4 rounded-full bg-brand text-ink text-sm font-bold hover:bg-brand-dark hover:text-white">{t('Admit')}</button>
               </li>
             ))}
           </ul>

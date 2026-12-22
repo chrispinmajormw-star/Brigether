@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import type { Recurrence } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/useAuth';
 import { AppShell } from '@/components/AppShell';
 import { Icon } from '@/components/Icons';
@@ -32,6 +33,7 @@ function formatWhen(iso: string): string {
 }
 
 export default function CreatePage() {
+  const t = useT();
   const { user, loading } = useAuth(true);
   const router = useRouter();
   const [title, setTitle] = useState('');
@@ -59,20 +61,20 @@ export default function CreatePage() {
     e.preventDefault();
     setError(null);
     if (badEmails.length) {
-      setError(`Check these email addresses: ${badEmails.join(', ')}`);
+      setError(t('Check these email addresses: {list}', { list: badEmails.join(', ') }));
       return;
     }
     if (emails.length > 50) {
-      setError('You can invite up to 50 people at a time.');
+      setError(t('You can invite up to 50 people at a time.'));
       return;
     }
     let scheduledStart: string | undefined;
     let scheduledEnd: string | undefined;
     if (when === 'later') {
-      if (!start) { setError('Pick a date and time for the meeting.'); return; }
+      if (!start) { setError(t('Pick a date and time for the meeting.')); return; }
       const s = new Date(start);
       if (Number.isNaN(s.getTime()) || s.getTime() < Date.now() + 60 * 1000) {
-        setError('Pick a time in the future.');
+        setError(t('Pick a time in the future.'));
         return;
       }
       scheduledStart = s.toISOString();
@@ -81,7 +83,7 @@ export default function CreatePage() {
     setBusy(true);
     try {
       const m = await api.createMeeting({
-        title: title.trim() || 'New meeting',
+        title: title.trim() || t('New meeting'),
         scheduledStart,
         scheduledEnd,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -111,32 +113,32 @@ export default function CreatePage() {
     setEmailsRaw(''); setInvitedCount(0); setAgendaRaw(''); setRepeat('');
   }
 
-  if (loading) return <AppShell><p className="text-ink/50">Loading...</p></AppShell>;
+  if (loading) return <AppShell><p className="text-ink/50">{t('Loading...')}</p></AppShell>;
 
   const scheduled = !!meeting?.scheduledStart;
 
   return (
     <AppShell name={user?.displayName}>
-      <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Create a meeting</h1>
-      <p className="text-ink/60 mt-2 mb-8">Start now or schedule it for later, and invite people by email.</p>
+      <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{t('Create a meeting')}</h1>
+      <p className="text-ink/60 mt-2 mb-8">{t('Start now or schedule it for later, and invite people by email.')}</p>
 
       {!meeting ? (
         <form onSubmit={create} className="card space-y-4 max-w-md mx-auto text-left">
           {error && <p role="alert" className="text-danger text-sm bg-danger/10 rounded-2xl px-4 py-2.5">{error}</p>}
 
           <label className="block">
-            <span className="text-sm font-semibold">Meeting name</span>
-            <input className="input mt-1.5" placeholder="e.g. Monday team check-in" maxLength={120}
+            <span className="text-sm font-semibold">{t('Meeting name')}</span>
+            <input className="input mt-1.5" placeholder={t('e.g. Monday team check-in')} maxLength={120}
               value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
           </label>
 
           <fieldset>
-            <legend className="text-sm font-semibold mb-1.5">When</legend>
+            <legend className="text-sm font-semibold mb-1.5">{t('When')}</legend>
             <div className="grid grid-cols-2 gap-2">
               {(['now', 'later'] as const).map((opt) => (
                 <button key={opt} type="button" onClick={() => setWhen(opt)} aria-pressed={when === opt}
                   className={`rounded-full py-2.5 text-sm font-semibold border transition ${when === opt ? 'bg-ink text-white border-ink' : 'bg-white border-sand hover:border-ink/30'}`}>
-                  {opt === 'now' ? 'Start now' : 'Schedule for later'}
+                  {opt === 'now' ? t('Start now') : t('Schedule for later')}
                 </button>
               ))}
             </div>
@@ -145,92 +147,94 @@ export default function CreatePage() {
           {when === 'later' && (
             <div className="grid grid-cols-[1fr_auto] gap-3">
               <label className="block">
-                <span className="text-sm font-semibold">Date and time</span>
+                <span className="text-sm font-semibold">{t('Date and time')}</span>
                 <input type="datetime-local" className="input mt-1.5" min={minStart}
                   value={start} onChange={(e) => setStart(e.target.value)} required />
               </label>
               <label className="block col-span-2 order-last">
-                <span className="text-sm font-semibold">Repeats</span>
+                <span className="text-sm font-semibold">{t('Repeats')}</span>
                 <select className="input mt-1.5" value={repeat} onChange={(e) => setRepeat(e.target.value as '' | Recurrence)}>
-                  <option value="">Does not repeat</option>
-                  <option value="weekly">Every week</option>
-                  <option value="biweekly">Every 2 weeks</option>
-                  <option value="monthly">Every month</option>
+                  <option value="">{t('Does not repeat')}</option>
+                  <option value="weekly">{t('Every week')}</option>
+                  <option value="biweekly">{t('Every 2 weeks')}</option>
+                  <option value="monthly">{t('Every month')}</option>
                 </select>
               </label>
               <label className="block">
-                <span className="text-sm font-semibold">Length</span>
+                <span className="text-sm font-semibold">{t('Length')}</span>
                 <select className="input mt-1.5" value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
-                  {DURATIONS.map((d) => <option key={d} value={d}>{d < 60 ? `${d} min` : `${d / 60} hr`}</option>)}
+                  {DURATIONS.map((d) => <option key={d} value={d}>{d < 60 ? t('{n} min', { n: d }) : t('{n} hr', { n: d / 60 })}</option>)}
                 </select>
               </label>
             </div>
           )}
 
           <label className="block">
-            <span className="text-sm font-semibold">Invite people <span className="font-normal text-ink/50">(optional)</span></span>
+            <span className="text-sm font-semibold">{t('Invite people')} <span className="font-normal text-ink/50">{t('(optional)')}</span></span>
             <textarea className="input mt-1.5 min-h-[88px]" placeholder="name@example.com, another@example.com"
               value={emailsRaw} onChange={(e) => setEmailsRaw(e.target.value)} />
             <span className="block text-xs text-ink/50 mt-1">
               {emails.length === 0
-                ? 'Separate addresses with commas or new lines.'
-                : `${emails.length} ${emails.length === 1 ? 'person' : 'people'} will get an email invite${when === 'later' ? ' and a reminder 15 minutes before' : ''}.`}
-              {badEmails.length > 0 && <span className="text-danger"> {badEmails.length} invalid.</span>}
+                ? t('Separate addresses with commas or new lines.')
+                : when === 'later'
+                  ? t('{n} will get an email invite and a reminder 15 minutes before.', { n: emails.length })
+                  : t('{n} will get an email invite.', { n: emails.length })}
+              {badEmails.length > 0 && <span className="text-danger"> {t('{n} invalid.', { n: badEmails.length })}</span>}
             </span>
           </label>
 
           <label className="block">
-            <span className="text-sm font-semibold">Agenda <span className="font-normal text-ink/50">(optional, one point per line)</span></span>
-            <textarea className="input mt-1.5 min-h-[88px]" placeholder={'Welcome and introductions\nBudget update\nNext steps'}
+            <span className="text-sm font-semibold">{t('Agenda')} <span className="font-normal text-ink/50">{t('(optional, one point per line)')}</span></span>
+            <textarea className="input mt-1.5 min-h-[88px]" placeholder={t('Welcome and introductions\nBudget update\nNext steps')}
               value={agendaRaw} onChange={(e) => setAgendaRaw(e.target.value)} />
             {agendaPoints.length > 0 && (
-              <span className="block text-xs text-ink/50 mt-1">{agendaPoints.length} {agendaPoints.length === 1 ? 'point' : 'points'}. People you invite with a Brigether account can add to it.</span>
+              <span className="block text-xs text-ink/50 mt-1">{t('{n} points. People you invite with a Brigether account can add to it.', { n: agendaPoints.length })}</span>
             )}
           </label>
 
           <button className="btn-accent w-full" disabled={busy}>
-            <Icon name="video" /> {busy ? 'Creating...' : when === 'later' ? 'Schedule meeting' : 'Create meeting'}
+            <Icon name="video" /> {busy ? t('Creating...') : when === 'later' ? t('Schedule meeting') : t('Create meeting')}
           </button>
         </form>
       ) : (
         <div className="card space-y-5 max-w-md mx-auto">
           <div>
-            <p className="text-sm text-ink/50">{scheduled ? 'Your meeting is scheduled' : 'Your meeting is ready'}</p>
+            <p className="text-sm text-ink/50">{scheduled ? t('Your meeting is scheduled') : t('Your meeting is ready')}</p>
             <h2 className="text-xl font-extrabold">{meeting.title}</h2>
             {scheduled && <p className="text-sm font-semibold mt-1">{formatWhen(meeting.scheduledStart)}</p>}
             {meeting.recurrence && (
               <p className="text-xs text-ink/55 mt-0.5">
-                Repeats {meeting.recurrence === 'weekly' ? 'every week' : meeting.recurrence === 'biweekly' ? 'every 2 weeks' : 'every month'} with the same link
+                {t('Repeats {when} with the same link', { when: meeting.recurrence === 'weekly' ? t('every week') : meeting.recurrence === 'biweekly' ? t('every 2 weeks') : t('every month') })}
               </p>
             )}
           </div>
           <div className="bg-sand rounded-2xl py-5">
-            <p className="text-xs uppercase tracking-widest text-ink/50">Meeting code</p>
+            <p className="text-xs uppercase tracking-widest text-ink/50">{t('Meeting code')}</p>
             <p className="font-mono text-3xl font-bold tracking-[0.3em] mt-1">{meeting.code}</p>
           </div>
           {invitedCount > 0 && (
             <p className="text-sm bg-brand-soft rounded-2xl px-4 py-2.5">
-              Invitations are on their way to {invitedCount} {invitedCount === 1 ? 'person' : 'people'}.
-              {scheduled && ' Everyone gets a reminder 15 minutes before it starts.'}
+              {t('Invitations are on their way to {n} people.', { n: invitedCount })}
+              {scheduled && ' ' + t('Everyone gets a reminder 15 minutes before it starts.')}
             </p>
           )}
           <div className="grid grid-cols-2 gap-3">
             <button onClick={copy} className="btn-secondary !px-3">
-              <Icon name={copied ? 'check' : 'copy'} className="w-4 h-4" /> {copied ? 'Copied' : 'Copy link'}
+              <Icon name={copied ? 'check' : 'copy'} className="w-4 h-4" /> {copied ? t('Copied') : t('Copy link')}
             </button>
             <a className="btn-secondary !px-3" target="_blank" rel="noreferrer"
               href={`https://wa.me/?text=${encodeURIComponent(`Join my Brigether meeting "${meeting.title}"${scheduled ? ` on ${formatWhen(meeting.scheduledStart)}` : ''}: ${inviteLink(meeting.code)} (code ${meeting.code})`)}`}>
-              Share on WhatsApp
+              {t('Share on WhatsApp')}
             </a>
           </div>
           <button className="btn-accent w-full" onClick={() => router.push(`/meeting/lobby?code=${meeting.code}`)}>
-            {scheduled ? 'Open the lobby' : 'Enter the meeting'}
+            {scheduled ? t('Open the lobby') : t('Enter the meeting')}
           </button>
           <button className="text-sm text-ink/60 underline" onClick={reset}>
-            Create another
+            {t('Create another')}
           </button>
           {process.env.NEXT_PUBLIC_DEMO === 'true' && (
-            <p className="text-xs text-ink/50">Demo mode: no emails are sent, and guests can only join from this same browser.</p>
+            <p className="text-xs text-ink/50">{t('Demo mode: no emails are sent, and guests can only join from this same browser.')}</p>
           )}
         </div>
       )}
