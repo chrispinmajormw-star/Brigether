@@ -5,11 +5,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        brand: { DEFAULT: '#F4631E', dark: '#D94E0E', soft: '#FFEDE3' },
+        // white, ink, sand, cream and brand.soft switch with the theme (styles/theme.css).
+        white: 'rgb(var(--c-white) / <alpha-value>)',
+        brand: { DEFAULT: '#F4631E', dark: '#D94E0E', soft: 'rgb(var(--c-brand-soft) / <alpha-value>)' },
         forest: '#0E3B35',
-        ink: '#17130F',
-        cream: '#FAF6EF',
-        sand: '#EFE8DB',
+        ink: 'rgb(var(--c-ink) / <alpha-value>)',
+        cream: 'rgb(var(--c-cream) / <alpha-value>)',
+        sand: 'rgb(var(--c-sand) / <alpha-value>)',
         danger: '#D7263D',
       },
       fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'Segoe UI', 'Roboto', 'sans-serif'] },

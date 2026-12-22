@@ -10,8 +10,10 @@ import { sounds } from '@/lib/sounds';
 import { getSettings, saveSettings } from '@/lib/settings';
 import { useT } from '@/lib/i18n';
 import { LanguageSwitch } from '@/components/LanguageSwitch';
+import { setTheme, useTheme } from '@/lib/theme';
+import type { Theme } from '@/lib/theme';
 
-type SectionId = 'profile' | 'room' | 'language' | 'meetings' | 'privacy' | 'account';
+type SectionId = 'profile' | 'room' | 'appearance' | 'language' | 'meetings' | 'privacy' | 'account';
 
 /* The left-hand menu, in groups. */
 const NAV: { group: string; items: { id: SectionId; icon: string; label: string }[] }[] = [
@@ -21,6 +23,7 @@ const NAV: { group: string; items: { id: SectionId; icon: string; label: string 
   ] },
   { group: 'Preferences', items: [
     { id: 'meetings', icon: 'video', label: 'Meetings' },
+    { id: 'appearance', icon: 'screen', label: 'Appearance' },
     { id: 'language', icon: 'chat', label: 'Language' },
   ] },
   { group: 'Security', items: [
@@ -64,6 +67,25 @@ function Row({
   );
 }
 
+/* A tiny drawing of the page in each theme, for the Appearance choices. */
+function ThemePreview({ mode }: { mode: Theme }) {
+  const part = (dark: boolean) => (
+    <div className={`h-full p-2.5 space-y-1.5 ${dark ? 'bg-[#141210]' : 'bg-[#FAF6EF]'}`}>
+      <div className={`h-2.5 w-2/3 rounded-full ${dark ? 'bg-[#F2EDE6]/80' : 'bg-[#17130F]/80'}`} />
+      <div className={`rounded-lg p-1.5 space-y-1 ${dark ? 'bg-[#1E1A16]' : 'bg-[#FFFFFF]'}`}>
+        <div className={`h-1.5 w-4/5 rounded-full ${dark ? 'bg-[#F2EDE6]/30' : 'bg-[#17130F]/20'}`} />
+        <div className={`h-1.5 w-3/5 rounded-full ${dark ? 'bg-[#F2EDE6]/30' : 'bg-[#17130F]/20'}`} />
+      </div>
+      <div className="h-3 w-1/2 rounded-full bg-[#F4631E]" />
+    </div>
+  );
+  return (
+    <div className="h-24 rounded-xl overflow-hidden ring-1 ring-ink/10 grid" style={{ gridTemplateColumns: mode === 'system' ? '1fr 1fr' : '1fr' }}>
+      {mode === 'system' ? <>{part(false)}{part(true)}</> : part(mode === 'dark')}
+    </div>
+  );
+}
+
 function SectionHead({ title, text }: { title: string; text?: string }) {
   return (
     <div className="mb-6">
@@ -93,6 +115,7 @@ export default function SettingsPage() {
   const [roomBusy, setRoomBusy] = useState(false);
   const [roomCopied, setRoomCopied] = useState(false);
   const [tab, setTab] = useState<SectionId>('profile');
+  const theme = useTheme();
 
   // Remember the open section in the address (#meetings), so a refresh or a shared link opens the same place.
   useEffect(() => {
@@ -325,6 +348,31 @@ export default function SettingsPage() {
                   <GroupLabel>{t('Camera and microphone')}</GroupLabel>
                   <Row icon="micOff" title={t('Microphone and camera')}
                     text={t('They always start off. You turn them on when you are ready.')} />
+                </>
+              )}
+
+              {tab === 'appearance' && (
+                <>
+                  <SectionHead title={t('Appearance')} text={t('Choose how Brigether looks on this device. The meeting screen always stays dark.')} />
+                  <GroupLabel>{t('Theme')}</GroupLabel>
+                  <div role="radiogroup" aria-label={t('Theme')} className="grid gap-3 sm:grid-cols-3">
+                    {([['light', t('Light'), t('Bright and clear')], ['dark', t('Dark'), t('Easy on the eyes at night')], ['system', t('Same as device'), t('Follows your phone or computer')]] as const).map(([id, label, hint]) => {
+                      const on = theme === id;
+                      return (
+                        <button key={id} type="button" role="radio" aria-checked={on} onClick={() => { setTheme(id); flash(t('Saved')); }}
+                          className={`text-left rounded-2xl border p-2.5 transition ${on ? 'bg-brand/10 border-brand/40 ring-2 ring-brand/30' : 'bg-white border-ink/10 hover:border-ink/30'}`}>
+                          <ThemePreview mode={id} />
+                          <span className="flex items-center gap-2 mt-2.5 px-1">
+                            <span className={`w-4 h-4 rounded-full border-2 grid place-items-center shrink-0 ${on ? 'border-brand' : 'border-ink/25'}`}>
+                              {on && <span className="w-2 h-2 rounded-full bg-brand" />}
+                            </span>
+                            <span className="font-semibold text-sm">{label}</span>
+                          </span>
+                          <span className="block text-xs text-ink/55 px-1 mt-0.5 pl-7">{hint}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </>
               )}
 

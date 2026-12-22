@@ -1191,4 +1191,22 @@ export const ny: Record<string, string> = {
     "Maikolofoni ndi kamera zimakhala zozimitsidwa mpaka mutazitsegula.",
   "{n} points":
     "Mfundo {n}",
+  "Appearance":
+    "Maonekedwe",
+  "Choose how Brigether looks on this device. The meeting screen always stays dark.":
+    "Sankhani m'mene Brigether imaonekera pa chipangizochi. Tsamba la msonkhano limakhala lakuda nthawi zonse.",
+  "Theme":
+    "Mtundu",
+  "Light":
+    "Kowala",
+  "Dark":
+    "Kwamdima",
+  "Bright and clear":
+    "Kowala ndi koonekera bwino",
+  "Easy on the eyes at night":
+    "Kosavuta m'maso usiku",
+  "Same as device":
+    "Monga chipangizo chanu",
+  "Follows your phone or computer":
+    "Kumatsatira foni kapena kompyuta yanu",
 };

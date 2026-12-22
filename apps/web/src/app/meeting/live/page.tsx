@@ -230,6 +230,8 @@ function LiveInner() {
 
   /* Q&A badge clears while the host has the Q&A open */
   useEffect(() => { if (panel === 'qa') tools.seenQuestions(); }, [panel, tools.unseenQuestions]); // eslint-disable-line
+  // Only one thing docks on the right at a time: opening a panel closes the chat history.
+  useEffect(() => { if (panel) setHistoryOpen(false); }, [panel]);
 
   async function toggleRecording() {
     if (recording) { recording.stop(); return; }
@@ -600,13 +602,23 @@ function LiveInner() {
     );
   };
 
+  /* Desktop: a side panel or the chat history docks on the right and the videos make room for it. */
+  const docked = !!panel || historyOpen;
+  /* Desktop gallery: pick columns like Google Meet and size the grid so every row fits on screen. */
+  const cols = count <= 1 ? 1 : count <= 4 ? 2 : count <= 9 ? 3 : count <= 16 ? 4 : 5;
+  const rows = Math.ceil(count / cols);
+  const galleryStyle = {
+    '--cols': cols,
+    '--fitw': `min(100%, calc((100dvh - 13rem - ${rows - 1}rem) / ${rows} * 16 / 9 * ${cols} + ${cols - 1}rem))`,
+  } as React.CSSProperties;
+
   const shareDisabled = !!presenterPeer && !sharing;
   const shareTitle = presenterPeer && !sharing
     ? t('{name} is presenting', { name: presenterPeer.name })
     : sharing ? t('Stop presenting') : t('Present');
 
   return (
-    <div className="relative min-h-[100dvh] bg-ink text-white flex flex-col">
+    <div className="theme-light relative min-h-[100dvh] bg-ink text-white flex flex-col">
       <Backdrop dark />
 
       <header className="relative z-10 flex justify-center pt-4 px-3">
@@ -694,7 +706,7 @@ function LiveInner() {
         </div>
       )}
 
-      <main id="main" className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 pt-4 pb-28 gap-5">
+      <main id="main" className={`relative z-10 flex-1 flex flex-col items-center justify-center px-4 pt-4 pb-28 gap-5 transition-[padding] duration-300 ${docked ? 'lg:pr-[24.5rem]' : ''}`}>
         {sharing && !full && (
           <button onClick={() => setFull(true)}
             className="fixed bottom-[5.25rem] sm:bottom-[6.75rem] right-3 z-20 bg-brand text-ink text-sm font-bold px-4 py-2.5 rounded-full shadow-2xl inline-flex items-center gap-2">
@@ -770,7 +782,8 @@ function LiveInner() {
             </p>
           </>
         ) : (
-          <div className={`w-full max-w-5xl grid gap-4 ${count <= 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
+          <div style={galleryStyle}
+            className="w-full max-w-5xl grid gap-4 sm:grid-cols-2 lg:max-w-none lg:w-[var(--fitw)] lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))]">
             {selfTile(false)}
             {peers.map((p, i) => peerTile(p, i, false))}
           </div>
@@ -836,13 +849,13 @@ function LiveInner() {
         />
       )}
       {!isHost && panel !== 'poll' && tools.poll?.open && tools.poll.mine === undefined && (
-        <PollPopup poll={tools.poll} onVote={tools.vote} onOpen={() => setPanel('poll')} />
+        <PollPopup poll={tools.poll} onVote={tools.vote} onOpen={() => setPanel('poll')} docked={docked} />
       )}
 
-      {captions.on && !captions.hidden && <CaptionsOverlay lines={captions.lines} lifted={composerOpen || reactOpen} />}
+      {captions.on && !captions.hidden && <CaptionsOverlay lines={captions.lines} lifted={composerOpen || reactOpen} docked={docked} />}
 
       <ChatOverlay messages={messages} lifted={composerOpen || (sharing && full && !!slides)} />
-      {composerOpen && <ChatComposer onSend={live.sendChat} onShowAll={() => setHistoryOpen(true)} />}
+      {composerOpen && <ChatComposer onSend={live.sendChat} onShowAll={() => { setPanel(null); setHistoryOpen(true); }} />}
       {historyOpen && <ChatHistory messages={messages} onClose={() => setHistoryOpen(false)} />}
 
       <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-20 bottom-24 z-30 overflow-hidden">

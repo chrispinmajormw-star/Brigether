@@ -1,0 +1,40 @@
+/* Brigether light and dark themes.
+   The main colours (white, ink, sand, cream) are CSS variables, so every page switches at once.
+   The dark theme is turned on by the "dark" class on <html> (see lib/theme.ts). */
+:root {
+  --c-white: 255 255 255;
+  --c-ink: 23 19 15;
+  --c-sand: 239 232 219;
+  --c-cream: 250 246 239;
+  --c-brand-soft: 255 237 227;
+}
+html.dark {
+  --c-white: 30 26 22;      /* panels and cards */
+  --c-ink: 242 237 230;     /* text */
+  --c-sand: 46 40 34;       /* chips, soft buttons */
+  --c-cream: 20 18 16;      /* page background */
+  --c-brand-soft: 58 36 24;
+  color-scheme: dark;
+}
+html.dark body {
+  background-color: rgb(var(--c-cream));
+  color: rgb(var(--c-ink));
+}
+
+/* The meeting screen is designed dark already: it always uses the light set of variables. */
+.theme-light {
+  --c-white: 255 255 255;
+  --c-ink: 23 19 15;
+  --c-sand: 239 232 219;
+  --c-cream: 250 246 239;
+  --c-brand-soft: 255 237 227;
+}
+
+/* In dark mode keep strong colours readable: dark text on orange, white text on red, green and black. */
+html.dark :where(.bg-brand, .btn-accent) { color: #17130F; }
+html.dark :where(.bg-danger, .bg-forest, .bg-black) { color: #FFFFFF; }
+html.dark .theme-light :where(.bg-brand, .btn-accent) { color: rgb(var(--c-ink)); }
+html.dark .theme-light :where(.bg-danger, .bg-forest, .bg-black) { color: rgb(var(--c-white)); }
+/* Dark green text on a dark panel is hard to read; lighten it a little. */
+html.dark .text-forest { color: #5FBFA9; }
+html.dark .theme-light .text-forest { color: #0E3B35; }
