@@ -40,7 +40,7 @@ export default function SettingsPage() {
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [prefs, setPrefs] = useState({ lowData: false, sounds: true });
+  const [prefs, setPrefs] = useState({ lowData: false, sounds: true, autoAudio: true });
   const [savingName, setSavingName] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePw, setDeletePw] = useState('');
@@ -140,6 +140,10 @@ export default function SettingsPage() {
           <Row icon="signal" title="Join in low-data mode"
             text="Audio only, so a call uses far less data. You can still change it in the lobby."
             control={<Toggle on={prefs.lowData} onChange={(v) => change({ lowData: v })} label="Join in low-data mode" />} />
+
+          <Row icon="signal" title="Save data on weak connections"
+            text="Switch to audio only automatically when your connection gets weak. You can turn video back on any time."
+            control={<Toggle on={prefs.autoAudio} onChange={(v) => change({ autoAudio: v })} label="Save data on weak connections" />} />
 
           <Row icon="volume" title="Notification sounds"
             text="A chime when people join, leave, send a message or knock to enter."

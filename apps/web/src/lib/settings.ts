@@ -1,7 +1,7 @@
-export type Settings = { lowData: boolean; sounds: boolean };
+export type Settings = { lowData: boolean; sounds: boolean; autoAudio: boolean };
 
 const KEY = 'bg:settings';
-const DEFAULTS: Settings = { lowData: false, sounds: true };
+const DEFAULTS: Settings = { lowData: false, sounds: true, autoAudio: true };
 
 function read<T>(key: string, fallback: T): T {
   try {

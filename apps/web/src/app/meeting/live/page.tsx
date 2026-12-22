@@ -14,6 +14,10 @@ import { NotesPanel } from '@/components/NotesPanel';
 import { PollPanel, PollPopup } from '@/components/PollPanel';
 import { QAPanel } from '@/components/QAPanel';
 import { AgendaPanel } from '@/components/AgendaPanel';
+import { DataMeter } from '@/components/DataMeter';
+import { CaptionsOverlay } from '@/components/CaptionsOverlay';
+import { useCaptions } from '@/lib/captions';
+import { getSettings, saveSettings } from '@/lib/settings';
 import type { AgendaItem } from '@/lib/api';
 import { ToolsMenu } from '@/components/ToolsMenu';
 import { useMeetingTools } from '@/lib/meetingTools';
@@ -96,6 +100,8 @@ function LiveInner() {
   const [recSeconds, setRecSeconds] = useState(0);
   const [recSupported, setRecSupported] = useState(false);
   const toolsRef = useRef<ReturnType<typeof useMeetingTools> | null>(null);
+  const captionsRef = useRef<ReturnType<typeof useCaptions> | null>(null);
+  const [autoAudio, setAutoAudio] = useState(true);
   const [title, setTitle] = useState('');
 
   const soundRef = useRef(true);
@@ -130,8 +136,12 @@ function LiveInner() {
         showToast(`${n} joined`);
         if (soundRef.current) sounds.join();
         toolsRef.current?.syncLateJoiner();
+        captionsRef.current?.syncLateJoiner();
       },
-      onCustom: (from, msg) => toolsRef.current?.handle(from, msg),
+      onCustom: (from, msg) => {
+        if (msg.type === 't:cap' || msg.type === 't:captions') captionsRef.current?.handle(from, msg);
+        else toolsRef.current?.handle(from, msg);
+      },
       onLeave: (n) => { showToast(`${n} left`); if (soundRef.current) sounds.leave(); },
       onKnock: (n) => { showToast(`${n} is waiting to join`); if (soundRef.current) sounds.knock(); },
       onHand: (n, on) => {
@@ -162,6 +172,34 @@ function LiveInner() {
     onEvent: (text) => { showToast(text); if (soundRef.current) sounds.message(); },
   });
   toolsRef.current = tools;
+
+  const captions = useCaptions({
+    isHost,
+    myName: info?.displayName ?? '',
+    micOn,
+    send: live.sendMessage,
+    onEvent: (text) => showToast(text),
+  });
+  captionsRef.current = captions;
+
+  /* ---------- data saver ---------- */
+  useEffect(() => { setAutoAudio(getSettings().autoAudio); }, []);
+  function changeAutoAudio(on: boolean) { setAutoAudio(on); saveSettings({ autoAudio: on }); }
+  function changeAudioOnly(on: boolean) {
+    live.setAudioOnly(on);
+    showToast(on ? 'Audio only: video paused to save data' : 'Video is back on');
+  }
+  /* Weak connection for a few seconds: switch to audio only (once), if the person allows it. */
+  const autoSwitched = useRef(false);
+  useEffect(() => {
+    if (!autoAudio || live.audioOnly || autoSwitched.current || live.quality !== 'poor') return;
+    const t = setTimeout(() => {
+      autoSwitched.current = true;
+      live.setAudioOnly(true);
+      showToast('Weak connection: switched to audio only to keep you talking. Tap the data meter to turn video back on.');
+    }, 6000);
+    return () => clearTimeout(t);
+  }, [live.quality, live.audioOnly, autoAudio]); // eslint-disable-line
 
   useEffect(() => { setRecSupported(canRecord()); }, []);
 
@@ -195,6 +233,18 @@ function LiveInner() {
   function pickTool(id: string) {
     setToolsOpen(false);
     if (id === 'record') { void toggleRecording(); return; }
+    if (id === 'captions') {
+      if (isHost) {
+        const next = !captions.on;
+        captions.setMeetingCaptions(next);
+        showToast(next
+          ? (captions.supported ? 'Captions are on for everyone' : 'Captions are on. Your browser cannot caption your own speech; use Chrome or Edge.')
+          : 'Captions are off');
+      } else {
+        captions.setHidden(!captions.hidden);
+      }
+      return;
+    }
     setPanel(panel === id ? null : (id as 'notes' | 'poll' | 'qa' | 'agenda'));
   }
 
@@ -536,6 +586,8 @@ function LiveInner() {
           <span className="bg-white/10 px-2.5 py-1 rounded-full font-medium inline-flex items-center gap-1.5" aria-label={`${count} in the meeting`}>
             <Icon name="users" className="w-4 h-4" /> {count}
           </span>
+          <DataMeter getUsage={live.getUsage} quality={live.quality} audioOnly={live.audioOnly} onAudioOnly={changeAudioOnly}
+            autoAudio={autoAudio} onAutoAudio={changeAutoAudio} />
           {presenting && <span className="text-xs bg-brand text-ink font-bold px-2.5 py-1 rounded-full">Presenting</span>}
           {info.lowBandwidth && <span className="hidden sm:inline text-xs bg-brand/25 text-brand px-2.5 py-1 rounded-full">Low-data</span>}
           <button onClick={() => setSoundOn(!soundOn)} aria-pressed={soundOn} aria-label={soundOn ? 'Mute notification sounds' : 'Turn on notification sounds'}
@@ -724,6 +776,11 @@ function LiveInner() {
               label: recording ? `Stop recording (${recLabel})` : 'Record',
               hint: recording ? 'Saves the video to this computer' : 'Saved on this computer only. Everyone sees REC.',
             }] : []),
+            ...(isHost
+              ? [{ id: 'captions', icon: 'captions', label: captions.on ? 'Turn captions off' : 'Live captions', hint: captions.on ? 'Captions are on for everyone' : 'Speech shown as text for everyone' }]
+              : captions.on
+                ? [{ id: 'captions', icon: 'captions', label: captions.hidden ? 'Show captions' : 'Hide captions', hint: 'Captions are on in this meeting' }]
+                : []),
             { id: 'agenda', icon: 'agenda', label: 'Agenda', hint: tools.agenda.length ? `${tools.agenda.filter((a) => a.done).length} of ${tools.agenda.length} points done` : (isHost ? 'Plan the points to cover' : 'See what will be covered') },
             { id: 'notes', icon: 'note', label: 'My notes', hint: 'Private notes, saved to your account' },
           ]}
@@ -751,6 +808,8 @@ function LiveInner() {
       {!isHost && panel !== 'poll' && tools.poll?.open && tools.poll.mine === undefined && (
         <PollPopup poll={tools.poll} onVote={tools.vote} onOpen={() => setPanel('poll')} />
       )}
+
+      {captions.on && !captions.hidden && <CaptionsOverlay lines={captions.lines} lifted={composerOpen || reactOpen} />}
 
       <ChatOverlay messages={messages} lifted={composerOpen || (sharing && full && !!slides)} />
       {composerOpen && <ChatComposer onSend={live.sendChat} onShowAll={() => setHistoryOpen(true)} />}

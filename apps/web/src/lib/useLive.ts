@@ -55,6 +55,11 @@ export function useLive(
   const [surface, setSurface] = useState('');
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [myId, setMyId] = useState('');
+  /* Data saver: when on, other people's cameras are not downloaded and your camera is off. */
+  const [audioOnly, setAudioOnlyState] = useState(lowBandwidth);
+  const [quality, setQuality] = useState<string>('unknown');
+  const audioOnlyRef = useRef(lowBandwidth);
+  const usageRef = useRef(new Map<string, { sent: number; received: number }>());
 
   const roomRef = useRef<any>(null);
   const admittedRef = useRef(false);
@@ -69,6 +74,7 @@ export function useLive(
     admitAll: () => {},
     remove: (_id: string) => {},
     removeAll: async () => {},
+    applyAudioOnly: (_on: boolean) => {},
   });
   const h = useRef(handlers);
   h.current = handlers;
@@ -130,6 +136,7 @@ export function useLive(
         room.remoteParticipants.forEach((p: any) => {
           if (isWaiting(p) || !p.trackPublications) return;
           p.trackPublications.forEach((pub: any) => {
+            if (audioOnlyRef.current && lk && pub.source === lk.Track.Source.Camera) return;
             if (pub && !pub.isSubscribed && typeof pub.setSubscribed === 'function') pub.setSubscribed(true);
           });
         });
@@ -233,7 +240,12 @@ export function useLive(
       }
     };
 
-    const onSub = (track: any) => {
+    const onSub = (track: any, pub?: any) => {
+      if (audioOnlyRef.current && track && track.kind === 'video' && pub && lk && pub.source === lk.Track.Source.Camera) {
+        try { pub.setSubscribed(false); } catch {}
+        refresh();
+        return;
+      }
       try {
         if (track.kind === 'audio') {
           const el = track.attach();
@@ -343,6 +355,9 @@ export function useLive(
         .on(R.TrackPublished, refresh)
         .on(R.TrackUnpublished, refresh)
         .on(R.TrackSubscribed, onSub)
+        .on(R.ConnectionQualityChanged, (q: any, p: any) => {
+          if (p && room && p.identity === room.localParticipant.identity) setQuality(String(q));
+        })
         .on(R.TrackUnsubscribed, onUnsub)
         .on(R.TrackMuted, () => { refresh(); syncLocal(); })
         .on(R.TrackUnmuted, () => { refresh(); syncLocal(); })
@@ -373,6 +388,19 @@ export function useLive(
         },
         remove: (id: string) => {
           post('remove', { code, hostKey, identity: id });
+        },
+        /* Data saver: stop or resume downloading cameras (screen shares stay on). */
+        applyAudioOnly: (on: boolean) => {
+          room.remoteParticipants.forEach((p: any) => {
+            if (isWaiting(p) || !p.trackPublications) return;
+            p.trackPublications.forEach((pub: any) => {
+              if (pub && pub.source === lk.Track.Source.Camera && typeof pub.setSubscribed === 'function') pub.setSubscribed(!on);
+            });
+          });
+          if (on && room.localParticipant.isCameraEnabled) {
+            Promise.resolve(room.localParticipant.setCameraEnabled(false)).then(syncLocal).catch(() => {});
+          }
+          refresh();
         },
         /* End for everyone: remove every guest, including people still waiting. */
         removeAll: async () => {
@@ -498,6 +526,41 @@ export function useLive(
     sendData({ type: 'hand', on });
   }, [sendData]);
 
+  const setAudioOnly = useCallback((on: boolean) => {
+    audioOnlyRef.current = on;
+    setAudioOnlyState(on);
+    actions.current.applyAudioOnly(on);
+  }, []);
+
+  /** Data used by this call so far, in bytes (adds up every track, including ones that have stopped). */
+  const getUsage = useCallback(async () => {
+    const r = roomRef.current;
+    const seen = usageRef.current;
+    if (r) {
+      const tracks: any[] = [];
+      r.localParticipant.trackPublications.forEach((pub: any) => { if (pub.track) tracks.push(pub.track); });
+      r.remoteParticipants.forEach((p: any) => p.trackPublications.forEach((pub: any) => { if (pub.track) tracks.push(pub.track); }));
+      await Promise.all(tracks.map(async (t) => {
+        if (typeof t.getRTCStatsReport !== 'function') return;
+        try {
+          const report: RTCStatsReport | undefined = await t.getRTCStatsReport();
+          report?.forEach((s: any) => {
+            if (s.type !== 'outbound-rtp' && s.type !== 'inbound-rtp') return;
+            const key = `${t.sid || t.mediaStreamTrack?.id}:${s.id}`;
+            const prev = seen.get(key) ?? { sent: 0, received: 0 };
+            seen.set(key, {
+              sent: Math.max(prev.sent, Number(s.bytesSent) || 0),
+              received: Math.max(prev.received, Number(s.bytesReceived) || 0),
+            });
+          });
+        } catch {}
+      }));
+    }
+    let sent = 0, received = 0;
+    seen.forEach((v) => { sent += v.sent; received += v.received; });
+    return { sent, received };
+  }, []);
+
   /* Send a meeting-tool message to everyone who has been let in. */
   const sendMessage = useCallback((msg: any) => { sendData(msg); }, [sendData]);
 
@@ -537,5 +600,6 @@ export function useLive(
     admit, deny, admitAll, setAutoAdmit, enableAudio, leave,
     muteOne, muteAll, removePeer, removeEveryone, shareCustom, unshareCustom,
     sendMessage, myId,
+    audioOnly, setAudioOnly, quality, getUsage,
   };
 }

@@ -39,13 +39,21 @@ export default function PrivacyPage() {
         share what you are comfortable sharing.
       </p>
 
-      <h2>3. Camera and microphone</h2>
+      <h2>3. Live captions</h2>
+      <p>
+        If the host turns on captions, your browser turns your own speech into text while your microphone is on, and
+        that text is shown to everyone in the meeting. Brigether does not save captions. The transcription is done by
+        your browser&rsquo;s built-in speech service; in Chrome and Edge this sends your speech to Google or Microsoft
+        to be transcribed. If you do not want this, keep your microphone off or use a browser without captions.
+      </p>
+
+      <h2>4. Camera and microphone</h2>
       <p>
         Brigether asks for camera and microphone access only so you can take part in meetings. Both start switched off,
         and you choose when to turn them on. You can withdraw access at any time in your browser or phone settings.
       </p>
 
-      <h2>4. How we use your information</h2>
+      <h2>5. How we use your information</h2>
       <ul>
         <li>To create and run your account and meetings, including letting the host admit, mute or remove people.</li>
         <li>To send meeting invitations and reminders to the people you invite, and service messages to you.</li>
@@ -53,7 +61,7 @@ export default function PrivacyPage() {
       </ul>
       <p>We do not sell your information and we do not use it for advertising.</p>
 
-      <h2>5. Service providers</h2>
+      <h2>6. Service providers</h2>
       <p>We use trusted providers to run Brigether. They process data only on our instructions:</p>
       <ul>
         <li><strong>Supabase</strong>: database for accounts and meetings (hosted in the European Union).</li>
@@ -65,14 +73,14 @@ export default function PrivacyPage() {
       </ul>
       <p>Because these providers operate outside Malawi, your information may be transferred to and processed in other countries.</p>
 
-      <h2>6. How long we keep it</h2>
+      <h2>7. How long we keep it</h2>
       <p>
         We keep your account and meetings until you delete them. When you delete your account, we immediately delete
         your profile, the meetings you created and invitations sent to your email address. Copies may remain in our
         providers&rsquo; backups for a short period before they are overwritten.
       </p>
 
-      <h2>7. Your choices and rights</h2>
+      <h2>8. Your choices and rights</h2>
       <ul>
         <li><strong>Change your name</strong> in Settings at any time.</li>
         <li><strong>Delete your meetings</strong> or <strong>delete your account</strong> in Settings &rarr; Account and data.</li>
@@ -80,25 +88,25 @@ export default function PrivacyPage() {
       </ul>
       <p>We will respond in line with applicable data protection law, including Malawi&rsquo;s Data Protection Act, 2024.</p>
 
-      <h2>8. Children</h2>
+      <h2>9. Children</h2>
       <p>
         Brigether is not intended for children under 13, and we do not knowingly collect their information. If you
         believe a child under 13 has created an account, contact us and we will delete it.
       </p>
 
-      <h2>9. Security</h2>
+      <h2>10. Security</h2>
       <p>
         We use encrypted connections, hashed passwords and access controls to protect your information. No online
         service can be completely secure, so please use a strong password that you do not use elsewhere.
       </p>
 
-      <h2>10. Changes to this policy</h2>
+      <h2>11. Changes to this policy</h2>
       <p>
         If we change this policy, we will update the date at the top of this page. For important changes we will
         let you know in the app or by email.
       </p>
 
-      <h2>11. Contact</h2>
+      <h2>12. Contact</h2>
       <p>estemsol &middot; <a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
     </LegalPage>
   );
