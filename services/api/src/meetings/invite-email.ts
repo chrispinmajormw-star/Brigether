@@ -7,7 +7,10 @@ export interface MeetingForEmail {
   scheduledStart: Date | null;
   scheduledEnd: Date | null;
   timezone: string;
+  recurrence?: string | null;
 }
+
+const REPEATS: Record<string, string> = { weekly: 'Every week', biweekly: 'Every 2 weeks', monthly: 'Every month' };
 
 export interface EmailContext {
   meeting: MeetingForEmail;
@@ -69,6 +72,7 @@ function rowsFor(ctx: EmailContext): [string, string][] {
   if (m.scheduledStart && end) {
     rows.push(['Duration', `${Math.round((end.getTime() - m.scheduledStart.getTime()) / 60000)} minutes`]);
   }
+  if (m.recurrence && REPEATS[m.recurrence]) rows.push(['Repeats', REPEATS[m.recurrence]]);
   rows.push(['Host', `${ctx.hostName} (${ctx.hostEmail})`]);
   rows.push(['Code', m.code]);
   return rows;
@@ -162,6 +166,7 @@ function buildIcs(ctx: EmailContext, attendeeEmail: string, cancelled: boolean):
     `DTSTAMP:${icsDate(new Date())}`,
     `DTSTART:${icsDate(m.scheduledStart)}`,
     `DTEND:${icsDate(end)}`,
+    ...(m.recurrence === 'weekly' ? ['RRULE:FREQ=WEEKLY'] : m.recurrence === 'biweekly' ? ['RRULE:FREQ=WEEKLY;INTERVAL=2'] : m.recurrence === 'monthly' ? ['RRULE:FREQ=MONTHLY'] : []),
     `SUMMARY:${icsText(m.title)}`,
     `DESCRIPTION:${icsText(`Join: ${ctx.joinUrl}\nMeeting code: ${m.code}`)}`,
     `LOCATION:${icsText(ctx.joinUrl)}`,

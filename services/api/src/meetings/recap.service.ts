@@ -5,7 +5,10 @@ import { PresentDto, RecapDto } from './dto';
 
 type RecapPoll = { id: string; question: string; options: string[]; counts: number[]; at: string };
 type RecapQuestion = { text: string; author: string | null; votes: number; answered: boolean };
-type Recap = { polls: RecapPoll[]; questions: RecapQuestion[] };
+type Recap = { polls: RecapPoll[]; questions?: RecapQuestion[]; questionsByDay?: Record<string, RecapQuestion[]> };
+
+/** Occurrences are told apart by their (UTC) day. */
+const dayKey = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
 
 const str = (v: unknown, max: number) => String(v ?? '').slice(0, max);
 
@@ -41,8 +44,8 @@ export class RecapService {
     return { ok: true, present: presentIds.length };
   }
 
-  /** Everything for the after-meeting summary page (host only). */
-  async summary(code: string, hostId: string) {
+  /** Everything for the after-meeting summary page (host only). For repeating meetings, pick an occurrence by day. */
+  async summary(code: string, hostId: string, day?: string) {
     const base = await this.meetings.assertHost(code, hostId);
     const m = await this.prisma.meeting.findUnique({
       where: { id: base.id },
@@ -52,7 +55,20 @@ export class RecapService {
       },
     });
     if (!m) throw new BadRequestException();
-    const recap: Recap = (m.recap as any) ?? { polls: [], questions: [] };
+    const recap: Recap = (m.recap as any) ?? { polls: [] };
+    const byDay = recap.questionsByDay ?? {};
+    const days = Array.from(new Set([
+      ...m.attendance.map((a: any) => dayKey(a.joinedAt)),
+      ...(recap.polls ?? []).map((p) => dayKey(p.at)),
+      ...Object.keys(byDay),
+    ])).sort().reverse();
+    const selected = day && days.includes(day) ? day : days[0] ?? null;
+    const latest = days[0] ?? null;
+    const inDay = (d: Date | string) => !selected || dayKey(d) === selected;
+    const questions = selected && byDay[selected]
+      ? byDay[selected]
+      : selected === latest ? recap.questions ?? [] : [];
+
     return {
       code: m.code,
       title: m.title,
@@ -61,13 +77,17 @@ export class RecapService {
       scheduledStart: m.scheduledStart,
       scheduledEnd: m.scheduledEnd,
       timezone: m.timezone,
+      recurrence: m.recurrence,
+      personal: m.personal,
+      days,
+      day: selected,
       agenda: (m.agenda as any) ?? [],
       invites: m.invites,
-      attendance: m.attendance.map((a: any) => ({
+      attendance: m.attendance.filter((a: any) => inDay(a.joinedAt)).map((a: any) => ({
         name: a.name, isHost: a.isHost, joinedAt: a.joinedAt, leftAt: a.leftAt ?? a.lastSeenAt, stillIn: !a.leftAt,
       })),
-      polls: recap.polls ?? [],
-      questions: recap.questions ?? [],
+      polls: (recap.polls ?? []).filter((p) => inDay(p.at)),
+      questions,
     };
   }
 
@@ -84,13 +104,18 @@ export class RecapService {
       const i = polls.findIndex((x) => x.id === clean.id);
       if (i >= 0) polls[i] = clean; else polls.push(clean);
     }
-    const questions: RecapQuestion[] = dto.questions
-      ? dto.questions.slice(0, 100).map((q: any) => ({
-          text: str(q?.text, 300), author: q?.author ? str(q.author, 60) : null,
-          votes: Math.max(0, Number(q?.votes) || 0), answered: !!q?.answered,
-        })).filter((q) => q.text)
-      : current.questions ?? [];
-    const recap: Recap = { polls: polls.slice(-20), questions };
+    const questionsByDay = { ...(current.questionsByDay ?? {}) };
+    if (dto.questions) {
+      questionsByDay[dayKey(new Date())] = dto.questions.slice(0, 100).map((q: any) => ({
+        text: str(q?.text, 300), author: q?.author ? str(q.author, 60) : null,
+        votes: Math.max(0, Number(q?.votes) || 0), answered: !!q?.answered,
+      })).filter((q) => q.text);
+    }
+    // keep the last 30 occurrences
+    const keep = Object.keys(questionsByDay).sort().slice(-30);
+    const trimmed: Record<string, RecapQuestion[]> = {};
+    keep.forEach((k) => { trimmed[k] = questionsByDay[k]; });
+    const recap: Recap = { polls: polls.slice(-60), questions: current.questions, questionsByDay: trimmed };
     await this.prisma.meeting.update({ where: { id: base.id }, data: { recap: recap as any } });
     return { ok: true };
   }

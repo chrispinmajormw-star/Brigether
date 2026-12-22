@@ -41,6 +41,10 @@ export class CreateMeetingDto {
   @IsString({ each: true })
   @MaxLength(150, { each: true })
   agenda?: string[];
+
+  @IsOptional()
+  @IsIn(['weekly', 'biweekly', 'monthly'])
+  recurrence?: 'weekly' | 'biweekly' | 'monthly';
 }
 
 export class RsvpDto {

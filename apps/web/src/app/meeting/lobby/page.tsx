@@ -112,7 +112,9 @@ function LobbyInner() {
   const status: string = meeting?.status ?? '';
   const cancelled = status === 'cancelled';
   const ended = status === 'ended';
-  const blocked = cancelled || (ended && !isHost);
+  const personal = !!meeting?.personal;
+  // A personal room never really closes: guests can always wait for the host there.
+  const blocked = cancelled || (ended && !isHost && !personal);
   const startsLater = meeting?.scheduledStart && new Date(meeting.scheduledStart).getTime() > Date.now() + 60 * 1000;
 
   async function joinNow() {
@@ -129,6 +131,7 @@ function LobbyInner() {
           displayName: name,
           lowBandwidth,
           isHost: isHost || !!hostKey,
+          owner: isHost,
           hostKey,
           mic: micOn,
           cam: camOn && !lowBandwidth,
@@ -194,12 +197,12 @@ function LobbyInner() {
             <span className="font-semibold">This meeting was cancelled</span>{isHost ? '.' : ' by the host.'}
           </p>
         )}
-        {ended && !isHost && (
+        {ended && !isHost && !personal && (
           <p role="status" className="text-sm bg-sand rounded-2xl px-4 py-3 text-center">
             <span className="font-semibold">This meeting has ended.</span> Ask the host for a new invite if you still need to meet.
           </p>
         )}
-        {ended && isHost && (
+        {ended && isHost && !personal && (
           <p role="status" className="text-sm bg-sand rounded-2xl px-4 py-3 text-center">
             You ended this meeting. You can start it again with the same code.
           </p>

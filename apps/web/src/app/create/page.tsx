@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import type { Recurrence } from '@/lib/api';
 import { useAuth } from '@/lib/useAuth';
 import { AppShell } from '@/components/AppShell';
 import { Icon } from '@/components/Icons';
@@ -39,6 +40,7 @@ export default function CreatePage() {
   const [duration, setDuration] = useState(60);
   const [emailsRaw, setEmailsRaw] = useState('');
   const [agendaRaw, setAgendaRaw] = useState('');
+  const [repeat, setRepeat] = useState<'' | Recurrence>('');
   const [meeting, setMeeting] = useState<any>(null);
   const [invitedCount, setInvitedCount] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -85,6 +87,7 @@ export default function CreatePage() {
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         invitees: emails.length ? emails : undefined,
         agenda: agendaPoints.length ? agendaPoints : undefined,
+        recurrence: when === 'later' && repeat ? repeat : undefined,
       });
       setInvitedCount(emails.length);
       setMeeting(m);
@@ -105,7 +108,7 @@ export default function CreatePage() {
 
   function reset() {
     setMeeting(null); setTitle(''); setWhen('now'); setStart(''); setDuration(60);
-    setEmailsRaw(''); setInvitedCount(0); setAgendaRaw('');
+    setEmailsRaw(''); setInvitedCount(0); setAgendaRaw(''); setRepeat('');
   }
 
   if (loading) return <AppShell><p className="text-ink/50">Loading...</p></AppShell>;
@@ -145,6 +148,15 @@ export default function CreatePage() {
                 <span className="text-sm font-semibold">Date and time</span>
                 <input type="datetime-local" className="input mt-1.5" min={minStart}
                   value={start} onChange={(e) => setStart(e.target.value)} required />
+              </label>
+              <label className="block col-span-2 order-last">
+                <span className="text-sm font-semibold">Repeats</span>
+                <select className="input mt-1.5" value={repeat} onChange={(e) => setRepeat(e.target.value as '' | Recurrence)}>
+                  <option value="">Does not repeat</option>
+                  <option value="weekly">Every week</option>
+                  <option value="biweekly">Every 2 weeks</option>
+                  <option value="monthly">Every month</option>
+                </select>
               </label>
               <label className="block">
                 <span className="text-sm font-semibold">Length</span>
@@ -186,6 +198,11 @@ export default function CreatePage() {
             <p className="text-sm text-ink/50">{scheduled ? 'Your meeting is scheduled' : 'Your meeting is ready'}</p>
             <h2 className="text-xl font-extrabold">{meeting.title}</h2>
             {scheduled && <p className="text-sm font-semibold mt-1">{formatWhen(meeting.scheduledStart)}</p>}
+            {meeting.recurrence && (
+              <p className="text-xs text-ink/55 mt-0.5">
+                Repeats {meeting.recurrence === 'weekly' ? 'every week' : meeting.recurrence === 'biweekly' ? 'every 2 weeks' : 'every month'} with the same link
+              </p>
+            )}
           </div>
           <div className="bg-sand rounded-2xl py-5">
             <p className="text-xs uppercase tracking-widest text-ink/50">Meeting code</p>

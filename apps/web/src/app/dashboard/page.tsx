@@ -88,6 +88,7 @@ export default function DashboardPage() {
   const [meetings, setMeetings] = useState<any[]>([]);
   const [invited, setInvited] = useState<InvitedMeeting[]>([]);
   const [answering, setAnswering] = useState<string | null>(null);
+  const [room, setRoom] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
@@ -97,6 +98,7 @@ export default function DashboardPage() {
     if (!user) return;
     api.myMeetings().then(setMeetings).catch(() => {});
     api.invitedMeetings().then(setInvited).catch(() => {});
+    api.getRoom().then((r) => setRoom(r.code)).catch(() => setRoom(null));
   }, [user]);
 
   /* Refresh "starts in" labels every minute. */
@@ -126,9 +128,10 @@ export default function DashboardPage() {
 
   async function cancelMeeting(m: any) {
     const n = m.invites?.length ?? 0;
+    const series = m.recurrence ? ' This cancels every future meeting in the series.' : '';
     const msg = n > 0
-      ? `Cancel "${m.title}"? The ${n} ${n === 1 ? 'person' : 'people'} you invited will get a cancellation email.`
-      : `Cancel "${m.title}"?`;
+      ? `Cancel "${m.title}"? The ${n} ${n === 1 ? 'person' : 'people'} you invited will get a cancellation email.${series}`
+      : `Cancel "${m.title}"?${series}`;
     if (!window.confirm(msg)) return;
     setCancelling(m.code);
     try {
@@ -163,8 +166,12 @@ export default function DashboardPage() {
   if (loading) return <AppShell><p className="text-ink/50">Loading...</p></AppShell>;
 
   const now = Date.now();
-  const hosted = meetings.filter((m) => m.status === 'scheduled' && m.scheduledStart && endOf(m) > now);
-  const recent = meetings.filter((m) => !hosted.includes(m)).slice(0, 10);
+  const hosted = meetings.filter((m) => !m.personal && m.status === 'scheduled' && m.scheduledStart && endOf(m) > now);
+  const recent = meetings.filter((m) => !m.personal && !hosted.includes(m)).slice(0, 10);
+  const roomLink = (c: string) => `${typeof window !== 'undefined' ? window.location.origin : ''}${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/r/?c=${c}`;
+  async function copyRoom(c: string) {
+    try { await navigator.clipboard.writeText(roomLink(c)); setCopied('room'); setTimeout(() => setCopied(null), 1500); } catch {}
+  }
   const invitedSoon = invited.filter((m) => !m.scheduledStart || endOf(m) > now);
   const sortKey = (m: any) => (m.scheduledStart ? startOf(m) : 0); // happening-now invites first
   const upcoming: ({ kind: 'host'; m: any } | { kind: 'invited'; m: InvitedMeeting })[] = [
@@ -191,6 +198,36 @@ export default function DashboardPage() {
       </div>
 
       <div className="space-y-12">
+        {room !== undefined && (
+          <section className="text-left max-w-md mx-auto lg:max-w-none" aria-labelledby="h-room">
+            {room ? (
+              <div className="bg-ink text-white rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p id="h-room" className="text-[11px] font-bold uppercase tracking-widest text-white/50">Your personal room</p>
+                  <p className="font-mono tracking-widest font-bold truncate">{room}</p>
+                  <p className="text-xs text-white/50 truncate">{roomLink(room).replace(/^https?:\/\//, '')}</p>
+                </div>
+                <div className="flex gap-2 shrink-0">
+                  <button onClick={() => copyRoom(room)} aria-label="Copy your room link" title="Copy your room link"
+                    className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center">
+                    <Icon name={copied === 'room' ? 'check' : 'copy'} className="w-4 h-4" />
+                  </button>
+                  <button onClick={() => router.push(`/meeting/summary?code=${room}`)} aria-label="Room summary" title="Summary"
+                    className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 grid place-items-center">
+                    <Icon name="summary" className="w-4 h-4" />
+                  </button>
+                  <button onClick={() => router.push(`/meeting/lobby?code=${room}`)} className="h-10 px-4 rounded-full bg-brand text-ink text-sm font-bold">Open</button>
+                </div>
+              </div>
+            ) : (
+              <button onClick={() => router.push('/settings')} className="w-full text-left bg-white border border-dashed border-ink/20 rounded-2xl p-4 hover:border-ink/40">
+                <p id="h-room" className="font-semibold text-sm inline-flex items-center gap-2"><Icon name="door" className="w-4 h-4" /> Get your personal room</p>
+                <p className="text-xs text-ink/55 mt-0.5">One permanent link that always opens your meeting. Set it up in Settings.</p>
+              </button>
+            )}
+          </section>
+        )}
+
 
       {upcoming.length > 0 && (
         <section className="text-left max-w-md mx-auto lg:max-w-none" aria-labelledby="h-upcoming">
@@ -217,6 +254,7 @@ export default function DashboardPage() {
                       <p className="text-sm">{w.main}</p>
                       <p className="text-xs text-ink/50 mt-0.5">
                         <span className={w.hint === 'Happening now' ? 'text-brand-dark font-semibold' : ''}>{w.hint}</span>
+                        {m.recurrence && <> · {m.recurrence === 'weekly' ? 'every week' : m.recurrence === 'biweekly' ? 'every 2 weeks' : 'every month'}</>}
                         {responses.invited > 0 && (
                           <> · {responses.going} going{responses.declined > 0 ? `, ${responses.declined} can't` : ''} of {responses.invited}</>
                         )}

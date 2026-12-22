@@ -55,10 +55,14 @@ function SummaryInner() {
   const [s, setS] = useState<MeetingSummary | null>(null);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [pickedDay, setPickedDay] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (!user || !code) return;
-    api.meetingSummary(code).then(setS).catch((e) => setError(e.message ?? 'Could not load the summary'));
+    api.meetingSummary(code, pickedDay).then(setS).catch((e) => setError(e.message ?? 'Could not load the summary'));
+  }, [user, code, pickedDay]);
+  useEffect(() => {
+    if (!user || !code) return;
     api.getNote(code).then((n) => setNotes(n.content)).catch(() => {});
   }, [user, code]);
 
@@ -121,6 +125,16 @@ function SummaryInner() {
         <p className="text-ink/60 mt-2">
           {day} · {s.attendance.length ? `${time(start)} to ${time(end)} · ${fmtMins(duration)}` : 'Nobody joined yet'} · {list.length} {list.length === 1 ? 'person' : 'people'}
         </p>
+        {s.days.length > 1 && (
+          <label className="mt-4 flex items-center gap-2 text-sm">
+            <span className="font-semibold">{s.personal ? 'Day' : 'Meeting on'}</span>
+            <select className="input !w-auto !py-2" value={s.day ?? ''} onChange={(e) => setPickedDay(e.target.value)}>
+              {s.days.map((d) => (
+                <option key={d} value={d}>{new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="flex flex-wrap gap-2 mt-4">
           <button onClick={downloadAll} className="btn-accent !py-2.5 text-sm"><Icon name="download" className="w-4 h-4" /> Download summary</button>
           <Link href={`/meeting/lobby?code=${s.code}`} className="btn-secondary !py-2.5 text-sm">Open meeting</Link>
@@ -172,7 +186,7 @@ function SummaryInner() {
         </Section>
 
         <div className="space-y-5">
-          {s.agenda.length > 0 && (
+          {s.agenda.length > 0 && !(s.recurrence && s.days.length > 1 && s.day !== s.days[0]) && (
             <Section icon="agenda" title="Agenda" aside={<span className="text-xs text-ink/50">{s.agenda.filter((a) => a.done).length} of {s.agenda.length} done</span>}>
               <AgendaList items={s.agenda} canEdit={false} />
             </Section>

@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
+import { rollForwardDue } from './recurrence';
 import { MailService } from '../mail/mail.service';
 import { EmailContext, cancelEmail, icsCancel, icsInvite, inviteEmail, joinUrlFor, reminderEmail } from './invite-email';
 
@@ -88,6 +89,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     if (this.running || !this.mail.enabled) return;
     this.running = true;
     try {
+      await rollForwardDue(this.prisma).catch(() => {});
       const now = Date.now();
       const due = await this.prisma.meeting.findMany({
         where: {

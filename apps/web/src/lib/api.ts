@@ -4,12 +4,14 @@ import { updateDisplayName, clearMyMeetings as clearDemoMeetings, deleteMyAccoun
 const DEMO = process.env.NEXT_PUBLIC_DEMO === 'true';
 
 export type AgendaItem = { id: string; text: string; done: boolean; by?: string };
+export type Recurrence = 'weekly' | 'biweekly' | 'monthly';
 export type Present = { identity: string; name: string; host?: boolean };
 export type RecapPoll = { id: string; question: string; options: string[]; counts: number[]; at?: string };
 export type RecapQuestion = { text: string; author: string | null; votes: number; answered: boolean };
 export type MeetingSummary = {
   code: string; title: string; status: string; createdAt: string;
   scheduledStart: string | null; scheduledEnd: string | null; timezone: string;
+  recurrence: Recurrence | null; personal: boolean; days: string[]; day: string | null;
   agenda: AgendaItem[]; invites: { email: string; response: string | null }[];
   attendance: { name: string; isHost: boolean; joinedAt: string; leftAt: string; stillIn: boolean }[];
   polls: RecapPoll[]; questions: RecapQuestion[];
@@ -19,7 +21,7 @@ export type NoteItem = { code: string; title: string; meetingDate: string; conte
 export type InvitedMeeting = {
   id: string; code: string; title: string; status: string;
   scheduledStart: string | null; scheduledEnd: string | null; timezone: string;
-  hostName: string; myResponse: 'going' | 'declined' | null; agenda: AgendaItem[];
+  hostName: string; myResponse: 'going' | 'declined' | null; agenda: AgendaItem[]; recurrence: Recurrence | null;
   counts: { invited: number; going: number; declined: number };
 };
 
@@ -62,7 +64,7 @@ const realApi = {
     req<{ user: any }>('/auth/login', { method: 'POST', body: JSON.stringify(b) }),
   logout: () => req<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
   me: () => req<{ id: string; email: string; displayName: string }>('/auth/me'),
-  createMeeting: (b: { title: string; scheduledStart?: string; scheduledEnd?: string; timezone?: string; invitees?: string[]; agenda?: string[] }) =>
+  createMeeting: (b: { title: string; scheduledStart?: string; scheduledEnd?: string; timezone?: string; invitees?: string[]; agenda?: string[]; recurrence?: Recurrence }) =>
     req<any>('/meetings', { method: 'POST', body: JSON.stringify(b) }),
   myMeetings: () => req<any[]>('/meetings/mine'),
   getMeeting: (code: string) => req<any>(`/meetings/${code}`),
@@ -82,7 +84,10 @@ const realApi = {
   rsvp: (code: string, response: 'going' | 'declined') =>
     req<{ ok: boolean; response: string }>(`/meetings/${code}/rsvp`, { method: 'POST', body: JSON.stringify({ response }) }),
   myNotes: () => req<NoteItem[]>('/notes'),
-  meetingSummary: (code: string) => req<MeetingSummary>(`/meetings/${code}/summary`),
+  meetingSummary: (code: string, day?: string) =>
+    req<MeetingSummary>(`/meetings/${code}/summary${day ? `?day=${encodeURIComponent(day)}` : ''}`),
+  getRoom: () => req<{ code: string | null }>('/users/me/room'),
+  setRoom: (code: string) => req<{ code: string }>('/users/me/room', { method: 'PUT', body: JSON.stringify({ code }) }),
   putAttendance: (code: string, present: Present[]) =>
     req<{ ok: boolean }>(`/meetings/${code}/attendance`, { method: 'PUT', body: JSON.stringify({ present }) }),
   saveRecap: (code: string, b: { polls?: RecapPoll[]; questions?: RecapQuestion[] }) =>
@@ -187,8 +192,11 @@ const demoApi: typeof realApi = {
   async rsvp(_code, response) { return { ok: true, response }; },
   async meetingSummary(code) {
     return { code, title: 'Meeting', status: 'ended', createdAt: new Date().toISOString(), scheduledStart: null, scheduledEnd: null,
-      timezone: 'Africa/Blantyre', agenda: [], invites: [], attendance: [], polls: [], questions: [] };
+      timezone: 'Africa/Blantyre', recurrence: null, personal: false, days: [], day: null,
+      agenda: [], invites: [], attendance: [], polls: [], questions: [] };
   },
+  async getRoom() { return { code: null }; },
+  async setRoom(code) { return { code: code.toUpperCase() }; },
   async putAttendance() { return { ok: true }; },
   async saveRecap() { return { ok: true }; },
   async saveAgenda(_code, items) { return { agenda: items }; },

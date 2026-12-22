@@ -60,6 +60,8 @@ model Meeting {
   host               User?    @relation("MeetingHost", fields: [hostId], references: [id])
   agenda             Json?
   recap              Json?
+  recurrence         String?
+  personal           Boolean  @default(false)
   invites            MeetingInvite[]
   notes              MeetingNote[]
   attendance         Attendance[]

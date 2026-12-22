@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../common/prisma.service';
 
@@ -11,10 +11,35 @@ export class UsersService {
     return { id: u.id, email: u.email, displayName: u.displayName, timezone: u.timezone };
   }
 
+  /** Your personal room: one permanent code and link that always opens your meeting. */
+  async getRoom(userId: string) {
+    const m = await this.prisma.meeting.findFirst({ where: { hostId: userId, personal: true }, select: { code: true } });
+    return { code: m?.code ?? null };
+  }
+
+  async setRoom(userId: string, rawCode: string) {
+    const code = rawCode.trim().toUpperCase();
+    if (!/^[A-Z0-9]{4,12}$/.test(code)) throw new BadRequestException('Use 4 to 12 letters or numbers, no spaces');
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { displayName: true } });
+    if (!user) throw new UnauthorizedException();
+    const taken = await this.prisma.meeting.findUnique({ where: { code }, select: { hostId: true, personal: true } });
+    const mine = await this.prisma.meeting.findFirst({ where: { hostId: userId, personal: true }, select: { id: true, code: true } });
+    if (taken && !(mine && mine.code === code)) throw new ConflictException('That code is already in use. Try another one.');
+    if (mine) {
+      await this.prisma.meeting.update({ where: { id: mine.id }, data: { code, status: 'live' } });
+    } else {
+      await this.prisma.meeting.create({
+        data: { hostId: userId, code, title: `${user.displayName}'s room`, status: 'live', personal: true },
+      });
+    }
+    return { code };
+  }
+
   /** Deletes every meeting this user hosts (their invites go with them). */
   async clearMeetings(userId: string) {
-    await this.prisma.meetingInvite.deleteMany({ where: { meeting: { hostId: userId } } });
-    const r = await this.prisma.meeting.deleteMany({ where: { hostId: userId } });
+    // Keeps the personal room (delete the account to remove that too).
+    await this.prisma.meetingInvite.deleteMany({ where: { meeting: { hostId: userId, personal: false } } });
+    const r = await this.prisma.meeting.deleteMany({ where: { hostId: userId, personal: false } });
     return { count: r.count };
   }
 

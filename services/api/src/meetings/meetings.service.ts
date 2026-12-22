@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException, ForbiddenException,
 import { PrismaService } from '../common/prisma.service';
 import { CreateMeetingDto } from './dto';
 import { NotificationsService } from './notifications.service';
+import { rollForwardDue } from './recurrence';
 
 function generateCode(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -14,6 +15,7 @@ function generateCode(): string {
 const PUBLIC_FIELDS = {
   id: true, code: true, title: true, hostId: true, status: true, scheduledStart: true, scheduledEnd: true,
   timezone: true, lowBandwidthDefault: true, recordingEnabled: true, agenda: true, createdAt: true,
+  recurrence: true, personal: true,
 } as const;
 
 export type AgendaItem = { id: string; text: string; done: boolean; by?: string };
@@ -46,6 +48,7 @@ export class MeetingsService {
         lowBandwidthDefault: dto.lowBandwidthDefault ?? false,
         status: dto.scheduledStart ? 'scheduled' : 'live',
         invites: invitees.length ? { create: invitees.map((email) => ({ email })) } : undefined,
+        recurrence: dto.scheduledStart && dto.recurrence ? dto.recurrence : null,
         agenda: dto.agenda?.length
           ? dto.agenda.map((t) => t.trim()).filter(Boolean).map((text) => ({ id: agendaId(), text, done: false }))
           : undefined,
@@ -59,6 +62,11 @@ export class MeetingsService {
         .catch((err) => this.log.error(`Invite emails failed for ${meeting.code}: ${err.message}`));
     }
     return meeting;
+  }
+
+  /** Moves finished repeating meetings on to their next date (see recurrence.ts). */
+  rollForwardDue() {
+    return rollForwardDue(this.prisma);
   }
 
   async byCode(code: string) {
@@ -75,6 +83,7 @@ export class MeetingsService {
   }
 
   async listForHost(hostId: string) {
+    await this.rollForwardDue().catch(() => {});
     return this.prisma.meeting.findMany({
       where: { hostId },
       orderBy: { createdAt: 'desc' },
@@ -88,6 +97,7 @@ export class MeetingsService {
     const me = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
     if (!me) return [];
     const email = me.email.toLowerCase();
+    await this.rollForwardDue().catch(() => {});
     const invites = await this.prisma.meetingInvite.findMany({
       where: {
         email,
@@ -114,6 +124,7 @@ export class MeetingsService {
       timezone: m.timezone,
       hostName: m.host?.displayName ?? 'Someone',
       agenda: m.agenda ?? [],
+      recurrence: m.recurrence ?? null,
       myResponse: response,
       counts: {
         invited: m.invites.length,

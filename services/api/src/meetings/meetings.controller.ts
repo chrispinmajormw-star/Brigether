@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Param, Body, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Put, Param, Body, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtGuard } from '../auth/jwt.guard';
 import { MeetingsService } from './meetings.service';
 import { LivekitService } from './livekit.service';
@@ -80,8 +80,8 @@ export class MeetingsController {
 
   @UseGuards(JwtGuard)
   @Get(':code/summary')
-  summary(@Req() req: any, @Param('code') code: string) {
-    return this.recap.summary(code, req.user.id);
+  summary(@Req() req: any, @Param('code') code: string, @Query('day') day?: string) {
+    return this.recap.summary(code, req.user.id, day);
   }
 
   @UseGuards(JwtGuard)

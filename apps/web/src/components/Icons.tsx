@@ -5,7 +5,7 @@ import {
   DoorOpen, Clock, Ban, TriangleAlert, Plug, Settings, User, Trash2, Volume2,
   ZoomIn, ZoomOut, Maximize2, Minimize2, PictureInPicture2, ChevronLeft, ChevronRight,
   Image as ImageIcon, Camera, House, Plus, ArrowLeft, LogIn, FileText, ChevronDown,
-  NotebookPen, Download, ListChecks, MessageCircleQuestion, Circle, Wrench, ListOrdered, ClipboardList, Captions,
+  NotebookPen, Download, ListChecks, MessageCircleQuestion, Circle, Wrench, ListOrdered, ClipboardList, Captions, Crown,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -62,6 +62,7 @@ const icons: Record<string, LucideIcon> = {
   agenda: ListOrdered,
   summary: ClipboardList,
   captions: Captions,
+  crown: Crown,
 };
 
 export function Icon({ name, className = 'w-5 h-5' }: { name: string; className?: string }) {

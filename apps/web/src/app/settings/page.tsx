@@ -47,9 +47,43 @@ export default function SettingsPage() {
   const [deleteErr, setDeleteErr] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const noteTimer = useRef<any>(null);
+  const [room, setRoom] = useState<string | null>(null);
+  const [roomDraft, setRoomDraft] = useState('');
+  const [roomErr, setRoomErr] = useState<string | null>(null);
+  const [roomBusy, setRoomBusy] = useState(false);
+  const [roomCopied, setRoomCopied] = useState(false);
 
   useEffect(() => { setPrefs(getSettings()); }, []);
   useEffect(() => { if (user) setName(user.displayName); }, [user]);
+  useEffect(() => {
+    if (!user) return;
+    api.getRoom().then((r) => { setRoom(r.code); setRoomDraft(r.code ?? suggestCode(user.displayName)); }).catch(() => {});
+  }, [user]);
+
+  function suggestCode(n: string) {
+    const base = n.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8);
+    return (base.length >= 4 ? base : (base + 'ROOM').slice(0, 8));
+  }
+  const roomLink = (c: string) => `${typeof window !== 'undefined' ? window.location.origin : ''}${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/r/?c=${c}`;
+
+  async function saveRoom(e: React.FormEvent) {
+    e.preventDefault();
+    setRoomErr(null);
+    const c = roomDraft.trim().toUpperCase();
+    if (!/^[A-Z0-9]{4,12}$/.test(c)) { setRoomErr('Use 4 to 12 letters or numbers, no spaces.'); return; }
+    setRoomBusy(true);
+    try {
+      const r = await api.setRoom(c);
+      setRoom(r.code); setRoomDraft(r.code);
+      flash('Personal room saved');
+    } catch (err: any) { setRoomErr(err.message ?? 'Could not save it. Try another code.'); }
+    finally { setRoomBusy(false); }
+  }
+
+  async function copyRoom() {
+    if (!room) return;
+    try { await navigator.clipboard.writeText(roomLink(room)); setRoomCopied(true); setTimeout(() => setRoomCopied(false), 1500); } catch {}
+  }
 
   function flash(text: string) {
     setNote(text);
@@ -131,6 +165,33 @@ export default function SettingsPage() {
             </label>
             {error && <p role="alert" className="text-danger text-sm bg-danger/10 rounded-2xl px-4 py-2.5">{error}</p>}
             <button className="btn-accent w-full sm:w-auto" disabled={savingName}>{savingName ? 'Saving...' : 'Save name'}</button>
+          </form>
+        </section>
+
+        <section className="card space-y-4" aria-labelledby="s-room">
+          <h2 id="s-room" className="font-bold text-lg inline-flex items-center gap-2"><Icon name="door" className="w-4 h-4" /> Personal room</h2>
+          <p className="text-sm text-ink/60">
+            One permanent link that always opens your meeting. Put it on your email signature or WhatsApp status.
+          </p>
+          {room && (
+            <div className="bg-sand rounded-2xl p-3 flex items-center gap-2">
+              <span className="text-sm font-mono truncate flex-1">{roomLink(room)}</span>
+              <button type="button" onClick={copyRoom} className="h-9 px-3 rounded-full bg-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
+                <Icon name={roomCopied ? 'check' : 'copy'} className="w-3.5 h-3.5" /> {roomCopied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+          )}
+          <form onSubmit={saveRoom} className="space-y-2">
+            <label className="block">
+              <span className="text-sm font-semibold">{room ? 'Change your room code' : 'Choose your room code'}</span>
+              <input className="input mt-1.5 font-mono uppercase tracking-widest" value={roomDraft} maxLength={12}
+                onChange={(e) => setRoomDraft(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
+              <span className="text-xs text-ink/50 mt-1 block">4 to 12 letters or numbers. Changing it stops the old link working.</span>
+            </label>
+            {roomErr && <p role="alert" className="text-danger text-sm">{roomErr}</p>}
+            <button className="btn-accent w-full sm:w-auto" disabled={roomBusy || roomDraft === room}>
+              {roomBusy ? 'Saving...' : room ? 'Save new code' : 'Create my room'}
+            </button>
           </form>
         </section>
 

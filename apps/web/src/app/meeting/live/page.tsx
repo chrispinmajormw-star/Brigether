@@ -139,6 +139,17 @@ function LiveInner() {
         captionsRef.current?.syncLateJoiner();
       },
       onCustom: (from, msg) => {
+        if (msg.type === 't:cohost-key') {
+          if (!from.host || typeof msg.key !== 'string') return;
+          setInfo((prev: any) => {
+            if (!prev || prev.hostKey === msg.key) return prev;
+            const next = { ...prev, hostKey: msg.key, isHost: true, coHost: true };
+            try { sessionStorage.setItem(`brigether:join:${code}`, JSON.stringify(next)); } catch {}
+            return next;
+          });
+          showToast(`${from.name} made you a co-host. Reconnecting...`);
+          return;
+        }
         if (msg.type === 't:cap' || msg.type === 't:captions') captionsRef.current?.handle(from, msg);
         else toolsRef.current?.handle(from, msg);
       },
@@ -163,6 +174,9 @@ function LiveInner() {
     status, isHost, peers, knockers, messages, localCam, localScreen,
     micOn, camOn, surface, audioBlocked,
   } = live;
+
+  /* The meeting's owner keeps the register and summary. Co-hosts can run the meeting but not those. */
+  const isOwner = isHost && !!info?.owner;
 
   const tools = useMeetingTools({
     isHost,
@@ -256,40 +270,40 @@ function LiveInner() {
     : [];
   const peerKey = peers.map((p) => p.id).join(',');
   useEffect(() => {
-    if (!isHost || status !== 'connected' || !live.myId) return;
+    if (!isOwner || status !== 'connected' || !live.myId) return;
     const report = () => { api.putAttendance(code, presentRef.current).catch(() => {}); };
     report();
     const t = setInterval(report, 30_000);
     return () => clearInterval(t);
-  }, [isHost, status, live.myId, peerKey, code]);
+  }, [isOwner, status, live.myId, peerKey, code]);
 
   /* ---------- host: keep poll results and Q&A for the summary ---------- */
   const savedPolls = useRef(new Set<string>());
   useEffect(() => {
     const p = tools.poll;
-    if (!isHost || !p || p.open || savedPolls.current.has(p.id)) return;
+    if (!isOwner || !p || p.open || savedPolls.current.has(p.id)) return;
     savedPolls.current.add(p.id);
     api.saveRecap(code, { polls: [{ id: p.id, question: p.question, options: p.options, counts: p.counts ?? p.options.map(() => 0) }] }).catch(() => {});
-  }, [isHost, tools.poll, code]);
+  }, [isOwner, tools.poll, code]);
 
   const questionsForRecap = () => tools.questions.map((q) => ({ text: q.text, author: q.author, votes: q.votes.length, answered: q.answered }));
   useEffect(() => {
-    if (!isHost || tools.questions.length === 0) return;
+    if (!isOwner || tools.questions.length === 0) return;
     const t = setTimeout(() => { api.saveRecap(code, { questions: questionsForRecap() }).catch(() => {}); }, 4000);
     return () => clearTimeout(t);
-  }, [isHost, tools.questions, code]); // eslint-disable-line
+  }, [isOwner, tools.questions, code]); // eslint-disable-line
 
   /* ---------- host: agenda changes are saved to the meeting ---------- */
   const agendaTimer = useRef<any>(null);
   function changeAgenda(items: AgendaItem[]) {
     tools.updateAgenda(items);
     clearTimeout(agendaTimer.current);
-    agendaTimer.current = setTimeout(() => { api.saveAgenda(code, items).catch(() => {}); }, 700);
+    if (isOwner) agendaTimer.current = setTimeout(() => { api.saveAgenda(code, items).catch(() => {}); }, 700);
   }
 
   /** Host leaving: close the attendance register and save the Q&A. */
   async function wrapUpAsHost() {
-    if (!isHost) return;
+    if (!isOwner) return;
     await Promise.all([
       api.putAttendance(code, []).catch(() => {}),
       tools.questions.length ? api.saveRecap(code, { questions: questionsForRecap() }).catch(() => {}) : Promise.resolve(),
@@ -452,6 +466,12 @@ function LiveInner() {
     live.muteAll();
     showToast('Everyone was muted');
   }
+  function makeCoHost(p: LivePeer) {
+    if (!info?.hostKey) return;
+    if (!window.confirm(`Make ${p.name} a co-host? They will be able to let people in, mute or remove people, and run polls in this meeting.`)) return;
+    live.sendTo(p.id, { type: 't:cohost-key', key: info.hostKey });
+    showToast(`${p.name} is becoming a co-host`);
+  }
   function removeGuest(p: LivePeer) {
     if (window.confirm(`Remove ${p.name} from the meeting?`)) live.removePeer(p.id);
   }
@@ -552,6 +572,12 @@ function LiveInner() {
               <button onClick={() => muteGuest(p)} aria-label={`Mute ${p.name}`} title={`Mute ${p.name}`}
                 className={`${tool} rounded-full bg-black/60 hover:bg-black/80 grid place-items-center`}>
                 <Icon name="micOff" className={toolIcon} />
+              </button>
+            )}
+            {isOwner && (
+              <button onClick={() => makeCoHost(p)} aria-label={`Make ${p.name} a co-host`} title={`Make ${p.name} a co-host`}
+                className={`${tool} rounded-full bg-black/60 hover:bg-brand hover:text-ink grid place-items-center`}>
+                <Icon name="crown" className={toolIcon} />
               </button>
             )}
             <button onClick={() => removeGuest(p)} aria-label={`Remove ${p.name} from the meeting`} title={`Remove ${p.name}`}
@@ -882,12 +908,12 @@ function LiveInner() {
             className={`${ctrl} ${composerOpen ? 'bg-brand' : 'bg-sand hover:bg-ink/10'}`}>
             <Icon name="chat" />
           </button>
-          <button onClick={isHost ? () => setLeaveOpen(!leaveOpen) : leave} aria-expanded={isHost ? leaveOpen : undefined}
+          <button onClick={isOwner ? () => setLeaveOpen(!leaveOpen) : leave} aria-expanded={isOwner ? leaveOpen : undefined}
             className="h-10 sm:h-12 px-3.5 sm:px-6 rounded-full bg-danger text-white font-semibold hover:brightness-110">Leave</button>
         </div>
       </footer>
 
-      {isHost && leaveOpen && (
+      {isOwner && leaveOpen && (
         <div className="fixed bottom-[4.75rem] sm:bottom-24 inset-x-0 flex justify-center z-30 px-3 pb-[env(safe-area-inset-bottom)]">
           <div role="menu" aria-label="Leave options" className="bg-white text-ink rounded-3xl p-2 shadow-2xl w-full max-w-xs space-y-1.5">
             <button role="menuitem" onClick={leave}

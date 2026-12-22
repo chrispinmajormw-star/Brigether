@@ -564,6 +564,16 @@ export function useLive(
   /* Send a meeting-tool message to everyone who has been let in. */
   const sendMessage = useCallback((msg: any) => { sendData(msg); }, [sendData]);
 
+  /* Send a message to one person only (used to hand a co-host the host key). */
+  const sendTo = useCallback((identity: string, msg: any) => {
+    const r = roomRef.current;
+    if (!r || !admittedRef.current) return;
+    try {
+      const p = r.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(msg)), { reliable: true, destinationIdentities: [identity] });
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch {}
+  }, []);
+
   const admit = useCallback((id: string) => actions.current.admit(id), []);
   const deny = useCallback((id: string) => actions.current.deny(id), []);
   const admitAll = useCallback(() => actions.current.admitAll(), []);
@@ -599,7 +609,7 @@ export function useLive(
     sendChat, sendReaction, setHand,
     admit, deny, admitAll, setAutoAdmit, enableAudio, leave,
     muteOne, muteAll, removePeer, removeEveryone, shareCustom, unshareCustom,
-    sendMessage, myId,
+    sendMessage, sendTo, myId,
     audioOnly, setAudioOnly, quality, getUsage,
   };
 }

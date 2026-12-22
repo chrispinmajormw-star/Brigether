@@ -1,10 +1,10 @@
-import { Body, Controller, Delete, Patch, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Patch, Put, Req, Res, UseGuards } from '@nestjs/common';
 import { Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { JwtGuard } from '../auth/jwt.guard';
 import { AUTH_COOKIE, clearCookieOptions } from '../auth/cookie';
 import { UsersService } from './users.service';
-import { DeleteMeDto, UpdateMeDto } from './dto';
+import { DeleteMeDto, RoomDto, UpdateMeDto } from './dto';
 
 @Controller('users')
 @UseGuards(JwtGuard)
@@ -14,6 +14,16 @@ export class UsersController {
   @Patch('me')
   update(@Req() req: any, @Body() dto: UpdateMeDto) {
     return this.users.updateMe(req.user.id, dto.displayName);
+  }
+
+  @Get('me/room')
+  room(@Req() req: any) {
+    return this.users.getRoom(req.user.id);
+  }
+
+  @Put('me/room')
+  setRoom(@Req() req: any, @Body() dto: RoomDto) {
+    return this.users.setRoom(req.user.id, dto.code);
   }
 
   @Delete('me/meetings')
